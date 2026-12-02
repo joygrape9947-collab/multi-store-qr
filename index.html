@@ -1,0 +1,2598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SuperQi · Scenario 1 · Show QR</title>
+<style>
+  :root {
+    --orange: #ff7a1a;
+    --orange-2: #ff5c00;
+    --yellow: #ffd000;
+    --ink: #1c1c1c;
+    --muted: #8a8a8a;
+    --line: #eee;
+    --green: #19a35b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: #ececec;
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  .wrap { display: flex; gap: 28px; justify-content: center; align-items: flex-start; padding: 28px 20px 40px; }
+  .note { width: 360px; font-size: 13px; line-height: 1.55; color: #333; }
+  .note h1 { font-size: 16px; margin: 4px 0 8px; }
+  .note p { margin-bottom: 10px; color: #444; }
+  .note ol { margin: 0 0 10px 18px; color: #444; }
+  .note li { margin-bottom: 4px; }
+  .menu { display: block; width: 100%; text-align: left; margin-bottom: 8px; background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 10px 12px; font-weight: 750; cursor: pointer; font-size: 14px; }
+  .menu.on { border-color: #ff7a1a; color: #e25c00; background: #fff7ee; }
+  .subcases { margin: -2px 0 10px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .subcases.nest { margin-left: 26px; }
+  .fail-page { flex: 1; display: flex; flex-direction: column; background: #fff; min-height: 100%; }
+  .fail-bar { background: #ffe14a; color: #111; }
+  .fail-nav { height: 48px; display: flex; align-items: center; padding: 0 8px; background: #fff; }
+  .fail-nav button { background: none; border: 0; font-size: 22px; width: 40px; cursor: pointer; }
+  .fail-body { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 36px 28px 24px; text-align: center; }
+  .suitcase { width: 112px; height: 112px; border-radius: 50%; background: #ffe14a; display: grid; place-items: center; margin-top: 28px; position: relative; }
+  .suitcase:before, .suitcase:after { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #ffe14a; }
+  .suitcase:before { left: 8px; top: 18px; }
+  .suitcase:after { right: 6px; bottom: 16px; width: 6px; height: 6px; }
+  .fail-body h2 { margin-top: 36px; font-size: 26px; font-weight: 750; color: #3a3a3a; }
+  .fail-body p { margin-top: 14px; color: #9a9a9a; font-size: 16px; line-height: 1.45; max-width: 280px; }
+  .fail-body .donebtn { margin-top: auto; }
+  .submenu { text-align: left; background: #fff; border: 1px solid #eee; border-radius: 8px; padding: 8px 10px; font-size: 13px; cursor: pointer; color: #333; }
+  .submenu.on { border-color: #ff7a1a; color: #e25c00; background: #fff7ee; }
+  .note .textbtn { margin-top: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  .case-row { margin-bottom: 8px; }
+  .side { width: 260px; display: flex; flex-direction: column; gap: 12px; }
+  .sim { display: none; background: #fff; border: 1px solid #ffd7b0; border-radius: 12px; padding: 14px 16px; }
+  .sim.show { display: block; }
+  .sim h2 { font-size: 16px; font-weight: 800; color: #e25c00; margin: 0 0 8px; }
+  .sim .textbtn { display: block; width: 100%; text-align: left; font-size: 13px; margin-top: 6px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+  .ref-fill { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .scan-hot { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: 92px; height: 92px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+  .scan-close { position: absolute; left: 12px; top: 28px; width: 40px; height: 40px; border: 0; background: transparent; color: transparent; cursor: pointer; }
+  .reveal-card { position: absolute; left: 50%; top: 43%; transform: translate(-50%, -50%); width: 168px; background: rgba(255,255,255,.96); border-radius: 14px; padding: 8px 8px 10px; text-align: center; box-shadow: 0 10px 28px rgba(0,0,0,.28); pointer-events: none; }
+  .reveal-card .mini-qr { width: 132px; height: 132px; margin: 0 auto; }
+  .reveal-card b { display: block; margin-top: 6px; font-size: 11px; line-height: 1.25; }
+  .reveal-hot { position: absolute; left: 16%; right: 16%; top: 22%; bottom: 30%; border: 0; background: transparent; cursor: pointer; }
+  .phone {
+    width: 390px; height: 844px; background: #fff; border-radius: 36px;
+    overflow: hidden; position: relative; box-shadow: 0 16px 50px rgba(0,0,0,.18);
+    border: 10px solid #111;
+  }
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; background: #fff; }
+  .screen.on { display: flex; }
+  .status { height: 28px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 18px 2px; font-size: 12px; font-weight: 650; }
+  .status.light { color: #fff; }
+  .orange-bg { background: linear-gradient(180deg, #ff9a33 0%, #ff6a00 55%, #fff 55%); }
+  .home-hero { background: linear-gradient(180deg, #ff8f1f 0%, #ff6a00 100%); color: #fff; padding: 0 16px 18px; }
+  .hero-top { display: flex; align-items: center; justify-content: space-between; }
+  .biz-pill { background: #ffe14a; color: #222; border-radius: 20px; padding: 4px 6px 4px 12px; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .knob { width: 26px; height: 26px; border-radius: 50%; background: #fff; }
+  .hero-icons { display: flex; gap: 14px; align-items: center; }
+  .hello { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
+  .hello h2 { font-size: 16px; font-weight: 750; line-height: 1.25; flex: 1; padding-right: 8px; }
+  .iconbtn { background: none; border: 0; color: inherit; font-size: 18px; cursor: pointer; padding: 6px; min-width: 36px; min-height: 36px; }
+  .role {
+    background: #fff; color: #222; border: 0; border-radius: 16px; padding: 6px 10px;
+    font-weight: 700; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px;
+  }
+  .role-sheet { z-index: 80; }
+  .role-sec { color: #888; font-size: 13px; margin: 12px 0 4px; }
+  .role-row { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; background: #fff; border: 1px solid #eee; border-radius: 14px; padding: 10px 12px; margin: 8px 0; cursor: pointer; }
+  .role-row.on { border-color: #ff7a1a; background: #fff4ea; }
+  .role-ico { width: 36px; height: 36px; border-radius: 50%; background: #f3f3f3; display: grid; place-items: center; flex: none; font-size: 16px; }
+  .role-row.on .role-ico { background: #ffe3cc; }
+  .role-row b { display: block; font-size: 15px; }
+  .role-row small { color: #888; }
+  .role-mark { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #ddd; flex: none; }
+  .role-row.on .role-mark { border: 0; background: #ff7a1a; color: #fff; display: grid; place-items: center; font-size: 13px; }
+  .agent-badge { display: inline-block; margin-left: 6px; background: #111; color: #ffe14a; border-radius: 8px; padding: 1px 6px; font-size: 11px; font-style: normal; font-weight: 800; vertical-align: 1px; }
+  .cards { margin-top: -8px; padding: 0 16px; }
+  .bal { background: #fff6e8; border-radius: 16px; padding: 16px; display: flex; justify-content: space-between; font-weight: 700; }
+  .qi { margin-top: 10px; background: #fff4df; border-radius: 16px; padding: 14px; display: flex; justify-content: space-between; align-items: center; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 12px 0; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: #ffd0a8; display: block; }
+  .dots i.on { width: 18px; border-radius: 6px; background: var(--orange); }
+  .actions { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; font-size: 12px; color: #444; padding: 4px 8px 8px; }
+  .actions.quad { grid-template-columns: repeat(4, 1fr); padding: 4px 16px 4px; }
+  .actions.agent-actions { grid-template-columns: repeat(3, 1fr); padding: 4px 20px 8px; row-gap: 14px; }
+  .actions button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+  .bubble { width: 52px; height: 52px; border-radius: 50%; background: var(--orange); margin: 0 auto 6px; display: grid; place-items: center; color: #fff; }
+  .reports { width: 20%; text-align: center; font-size: 12px; color: #444; padding: 8px 0 12px; }
+  .recent { padding: 8px 16px 90px; }
+  .recent h3 { display: flex; justify-content: space-between; font-size: 20px; }
+  .recent h3 span { color: #888; font-size: 14px; font-weight: 500; }
+  .tx { display: flex; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid #f2f2f2; }
+  .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; }
+  .tx b { display: block; }
+  .tx small { color: #888; }
+  .amt { margin-left: auto; text-align: right; font-weight: 700; }
+  .amt em { display: block; font-style: normal; color: var(--green); font-size: 12px; font-weight: 600; }
+  .dock {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 40; height: 74px;
+    background: #1c1c1c; color: #bdbdbd;
+    display: grid; grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: end;
+    padding: 0 4px 8px; font-size: 11px;
+  }
+  .dock button.tab {
+    background: none; border: 0; color: inherit; font: inherit; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 0 2px;
+  }
+  .dock button.tab .ico { font-size: 18px; line-height: 1; }
+  .dock button.tab.on { color: #ff7a1a; }
+  .dock .qr-slot { position: relative; text-align: center; padding-bottom: 2px; }
+  .showqr {
+    position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+    width: 58px; height: 58px; border-radius: 50%; background: #111; color: #fff;
+    border: 5px solid #fff; box-shadow: 0 0 0 8px #1c1c1c;
+    display: grid; place-items: center; font-size: 22px; cursor: pointer;
+  }
+  .qr-top { background: linear-gradient(180deg, #ff9a33, #ff6a00); color: #fff; padding-bottom: 54px; position: relative; }
+  .nav { height: 48px; display: flex; align-items: center; padding: 0 8px 0 12px; gap: 8px; font-size: 18px; font-weight: 650; }
+  .nav button { background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; width: 36px; }
+  .switch-btn {
+    margin-left: auto; width: 36px; height: 36px; border-radius: 18px; border: 0; background: rgba(255,255,255,.22);
+    color: #fff; cursor: pointer; display: grid; place-items: center;
+  }
+  .yellow {
+    margin: -36px 16px 0; background: #ffd000; border-radius: 22px; padding: 28px 16px 16px; text-align: center; position: relative;
+  }
+  .logo {
+    width: 64px; height: 64px; border-radius: 50%; background: #c41230; color: #ffd000;
+    display: grid; place-items: center; font-weight: 900; font-size: 28px; margin: -58px auto 10px; border: 3px solid #fff;
+  }
+  .logo.pharm { background: #0b7a75; color: #fff; font-size: 22px; }
+  .mname { font-size: 20px; font-weight: 800; line-height: 1.25; padding: 0 8px; }
+  .desc { color: #5c4b00; font-size: 13px; margin: 8px 24px 0; }
+  .op {
+    display: inline-block; margin-top: 8px; background: #fff; color: #e07a00; border-radius: 8px;
+    padding: 2px 8px; font-size: 12px; font-weight: 700;
+  }
+  .note-line { margin-top: 16px; color: #6b5a10; font-size: 13px; }
+  .money { font-size: 28px; font-weight: 850; margin-top: 2px; }
+  .codebox, .qr-style {
+    width: 210px; height: 210px; display: block; margin: 12px auto; object-fit: contain;
+  }
+  .reveal-card .qr-style { width: 132px; height: 132px; margin: 0 auto; }
+  .add-card .qr-style { width: 180px; height: 180px; margin: 8px auto; }
+  .poster .qr-style { width: 210px; height: 210px; margin: 16px auto; }
+  .scan { font-size: 22px; font-weight: 850; line-height: 1.15; }
+  .qr-links { display: flex; justify-content: center; gap: 14px; margin-top: 14px; color: #c45500; font-weight: 700; font-size: 14px; }
+  .qr-links button { background: none; border: 0; color: #c45500; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .history {
+    margin: 0 16px 16px; background: #fff; border-radius: 0 0 16px 16px; border: 1px solid #eee;
+    padding: 16px; display: flex; justify-content: space-between; color: #666;
+  }
+  .case-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .case-actions .textbtn { width: 100%; text-align: left; margin-top: 0; }
+  .tip {
+    position: absolute; top: 78px; right: 12px; width: 230px; background: #1c1c1c; color: #fff;
+    border-radius: 12px; padding: 12px; font-size: 13px; line-height: 1.45; z-index: 5;
+  }
+  .tip:after {
+    content: ""; position: absolute; top: -7px; right: 16px; border-width: 0 7px 7px 7px; border-style: solid;
+    border-color: transparent transparent #1c1c1c transparent;
+  }
+  .tip button { margin-top: 8px; background: #ffe14a; color: #222; border: 0; border-radius: 8px; padding: 6px 10px; font-weight: 700; cursor: pointer; }
+  .sheet-mask, .face-mask { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 6; }
+  .sheet-mask.on, .face-mask.on { display: block; }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 18px 18px 0 0;
+    padding: 8px 16px 24px; max-height: 78%; overflow: auto;
+  }
+  .grab { width: 40px; height: 4px; border-radius: 4px; background: #ddd; margin: 6px auto 12px; }
+  .sheet.filter-sheet { display: flex; flex-direction: column; max-height: 88%; padding-bottom: 16px; }
+  .sheet.filter-sheet #filterBody { overflow: auto; min-height: 0; }
+  .sheet.filter-sheet .filter-actions { flex: none; padding-top: 8px; }
+  .ind { width: 100%; text-align: left; background: #fff; border: 0; border-bottom: 1px solid #f2f2f2; padding: 12px 0; font-size: 16px; font-weight: 750; cursor: pointer; }
+  .store { width: 100%; text-align: left; background: #fff; border: 0; padding: 10px 0 10px 16px; color: #333; cursor: pointer; font-size: 14px; }
+  .store.on, .ind.on { color: #ff6a00; }
+  .pay-bg { background: #6d6d6d; color: #fff; flex: 1; padding: 8px 16px; }
+  .pay-bg h3 { margin: 18px 0 10px; font-weight: 600; }
+  .recip { background: #7a7a7a; border-radius: 12px; padding: 12px; display: flex; gap: 10px; align-items: center; }
+  .pay-sheet { position: absolute; left: 0; right: 0; bottom: 0; top: 168px; background: #f6f6f6; border-radius: 18px 18px 0 0; padding: 12px 16px 20px; overflow: auto; }
+  .x { background: none; border: 0; font-size: 22px; cursor: pointer; }
+  .pay-sheet h2 { text-align: center; font-size: 22px; }
+  .sub { text-align: center; color: #888; margin-top: 4px; }
+  .big { text-align: center; font-size: 34px; margin: 8px 0 14px; }
+  .box { background: #fff; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .box h4 { color: #888; font-weight: 600; margin-bottom: 8px; }
+  .rowline { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; }
+  .promo { color: #e24b4b; font-weight: 700; }
+  .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #ccc; }
+  .radio.on { border-color: #222; background: radial-gradient(circle, #222 55%, #fff 58%); }
+  .paybtn, .donebtn { width: 100%; height: 52px; border: 0; border-radius: 26px; background: #ffe14a; font-size: 18px; font-weight: 800; cursor: pointer; margin-top: 8px; }
+  .face-card {
+    position: absolute; left: 28px; right: 28px; top: 180px; background: #fff; border-radius: 20px; padding: 28px 18px; text-align: center;
+  }
+  .face-ring { width: 120px; height: 120px; border-radius: 50%; border: 4px solid #ffd000; margin: 0 auto 12px; display: grid; place-items: center; font-size: 40px; }
+  .result { padding: 18px 16px 20px; overflow: auto; }
+  .ticket { background: #fff; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.06); padding: 22px 16px 16px; text-align: center; }
+  .ok { width: 64px; height: 64px; border-radius: 50%; background: #20c997; color: #fff; display: grid; place-items: center; margin: 0 auto 8px; font-size: 32px; }
+  .ticket h2 { font-size: 28px; margin-top: 8px; }
+  .kv { display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid #f0f0f0; text-align: left; font-size: 14px; }
+  .kv span { color: #888; }
+  .linkrow { text-align: center; margin-top: 18px; }
+  .linkrow button { background: none; border: 0; color: #ff6a00; font-weight: 750; font-size: 16px; cursor: pointer; }
+  .ghost { width: 100%; height: 48px; border-radius: 24px; border: 1px solid #ddd; background: #fff; font-size: 16px; margin-top: 16px; cursor: pointer; }
+  .detail { background: #fff; flex: 1; overflow: auto; }
+  .detail .nav { color: #111; }
+  .detail .nav button { color: #111; }
+  .sum { text-align: center; padding: 10px 0 16px; }
+  .sum b { font-size: 32px; }
+  .oktag { color: var(--green); font-weight: 700; margin-top: 6px; }
+  .panel { margin: 0 16px 16px; background: #f5f5f5; border-radius: 12px; padding: 8px 14px 14px; }
+  .field { padding-top: 12px; }
+  .field small { color: #888; display: block; }
+  .field b { font-weight: 650; }
+  .refund { margin: 8px 16px 20px; height: 48px; border-radius: 24px; border: 1px solid #ddd; background: #fff; font-size: 16px; }
+  .amount-pad input { width: 100%; height: 44px; border-radius: 10px; border: 1px solid #ddd; padding: 0 12px; font-size: 18px; }
+  .hidden { display: none !important; }
+  #screen-qr { overflow: auto; background: #fff; }
+  .kit-entry { margin: 14px 16px 0; width: calc(100% - 32px); display: block; background: #fff; color: #e25c00; border: 1px solid #eee; border-bottom: 0; border-radius: 16px 16px 0 0; padding: 14px 16px; font-weight: 750; cursor: pointer; text-align: left; font-size: 15px; }
+  .kit-entry.hidden + .history { margin-top: 14px; border-radius: 16px; }
+  .added-hint { color: #8a5a00; background: #fff7e8; border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.45; margin: -4px 0 12px; }
+  .home-frame { position: absolute; inset: 0; }
+  .home-scroll { height: 100%; overflow: auto; }
+  .op-hero { background: linear-gradient(160deg, #ffb25a 0%, #ff8a1e 46%, #ff7a1a 46%); padding: 0 16px 72px; position: relative; overflow: hidden; color: #fff; }
+  .op-hero:before, .op-hero:after { content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.16); pointer-events: none; }
+  .op-tools { position: absolute; z-index: 50; top: 36px; right: 12px; display: flex; gap: 8px; align-items: center; }
+  .gear-btn { height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: #fff; color: #c45500; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .op-hero:before { width: 220px; height: 220px; right: -70px; top: -80px; }
+  .op-hero:after { width: 160px; height: 160px; left: -50px; top: 30px; }
+  .bell { position: relative; }
+  .bell i { position: absolute; right: -2px; top: -2px; width: 7px; height: 7px; border-radius: 50%; background: #ff3b30; display: block; }
+  .op-card { margin: -56px 16px 0; background: #fff; border-radius: 20px; padding: 16px; box-shadow: 0 10px 28px rgba(0,0,0,.06); position: relative; }
+  .op-head { display: flex; align-items: center; gap: 10px; }
+  .op-logo { width: 44px; height: 44px; border-radius: 50%; background: #c41230; color: #ffd000; display: grid; place-items: center; font-weight: 900; font-size: 22px; flex: none; }
+  .op-name { font-size: 16px; font-weight: 800; line-height: 1.25; }
+  .op-badge { margin-left: auto; background: #fff; color: #ff7a1a; border: 1px solid #ffd7b0; border-radius: 16px; padding: 5px 10px; font-weight: 750; font-size: 13px; white-space: nowrap; cursor: pointer; }
+  .op-k { color: #888; font-size: 13px; margin-top: 18px; }
+  .op-money { font-size: 26px; font-weight: 850; margin-top: 2px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .stat { background: #f6f6f6; border-radius: 12px; padding: 10px 12px; }
+  .stat small { color: #888; }
+  .stat b { display: block; margin-top: 4px; font-size: 16px; }
+  .op-date { color: #666; font-size: 13px; margin-top: 14px; }
+  .op-fine { color: #9a9a9a; font-size: 12px; margin-top: 6px; line-height: 1.4; }
+  .op-fine b { display: block; margin-top: 4px; color: #e25c00; font-size: 13px; }
+  .op-recent { padding: 18px 16px 120px; background: #fff; }
+  .op-recent h3 { display: flex; justify-content: space-between; align-items: center; font-size: 20px; margin-bottom: 6px; }
+  .op-recent h3 span { color: #888; font-size: 14px; font-weight: 500; }
+  .qball { width: 36px; height: 36px; border-radius: 50%; background: #ff7a1a; color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+  .bad { color: #e24b4b !important; }
+  .kit { background: #f4f5f7; flex: 1; overflow: auto; display: flex; flex-direction: column; }
+  .kit .nav, .kit .nav button { color: #111; }
+  .kit-body { padding: 8px 16px 96px; }
+  .kit h2 { font-size: 20px; margin: 8px 0 4px; }
+  .lead { color: #666; font-size: 14px; margin-bottom: 12px; }
+  .branch-card { background: #fff7e8; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+  .branch-card small { color: #8a5a00; display: block; }
+  .card { background: #fff; border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+  .kit-row { display: flex; gap: 12px; align-items: center; }
+  .meta-line { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0; }
+  .meta-line span { color: #666; white-space: nowrap; }
+  .meta-line b { text-align: right; font-weight: 650; }
+  .kit-photo { width: 92px; height: 78px; border-radius: 10px; background: #f3e6cf; display: grid; place-items: center; color: #c45500; font-size: 12px; font-weight: 800; text-align: center; }
+  .price { color: #888; text-decoration: line-through; margin-right: 6px; }
+  .free { color: #19a35b; font-weight: 800; }
+  .apply { background: #ff7a1a; color: #fff; border: 0; border-radius: 18px; padding: 8px 16px; font-weight: 750; cursor: pointer; }
+  .warn { color: #e07a00; font-size: 13px; margin: 8px 0 14px; }
+  .benefit { display: flex; gap: 10px; padding: 8px 0; }
+  .benefit b { display: block; }
+  .benefit span { color: #777; font-size: 13px; }
+  .kit-tabs { margin-top: auto; background: #fff; display: flex; border-top: 1px solid #eee; }
+  .kit-tabs button { flex: 1; background: #fff; border: 0; padding: 12px 0 16px; color: #888; cursor: pointer; }
+  .kit-tabs .on { color: #ff7a1a; font-weight: 750; }
+  .lang { display: flex; gap: 8px; }
+  .lang button, .qty button { border: 1px solid #eee; background: #fff; border-radius: 20px; padding: 8px 14px; cursor: pointer; }
+  .lang .on { border-color: #ff7a1a; color: #ff7a1a; }
+  .foot { margin-top: auto; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 18px; }
+  .cta { background: #ff7a1a; color: #fff; border: 0; border-radius: 24px; height: 48px; padding: 0 28px; font-weight: 800; font-size: 16px; cursor: pointer; }
+  .cta:disabled { background: #f3d3b0; cursor: default; }
+  .bind-field { display: block; margin-bottom: 10px; color: #888; font-size: 13px; font-weight: 700; }
+  .bind-field select { display: block; width: 100%; margin-top: 6px; height: 44px; border-radius: 12px; border: 1px solid #e6e6e6; background: #fff; padding: 0 12px; font-size: 15px; color: #222; font-weight: 650; }
+  .bind-contact { background: #fff; border-radius: 12px; padding: 4px 14px 12px; }
+  .cta:disabled { background: #e6e6e6; color: #aaa; cursor: default; }
+  .scan-page { background: #6a6124; color: #fff; flex: 1; display: flex; flex-direction: column; }
+  .scan-page .nav, .scan-page .nav button { background: #fff; color: #111; }
+  .scan-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 20px 28px; }
+  .finder { width: 230px; height: 230px; position: relative; cursor: pointer; background: rgba(255,255,255,.12); }
+  .finder i { position: absolute; width: 28px; height: 28px; border: 4px solid #fff; }
+  .finder i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; }
+  .finder i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; }
+  .finder i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; }
+  .finder i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; }
+  .finder .fake-qr { position: absolute; inset: 22px; background: url("media/qr-style-ref.png") center / contain no-repeat; }
+  .finder .beam { position: absolute; left: 16px; right: 16px; top: 50%; height: 2px; background: #9aa0ff; }
+  .scan-ar { margin-top: 28px; font-size: 28px; font-weight: 800; color: #1c1c1c; direction: rtl; }
+  .scan-en { margin-top: -8px; font-size: 22px; font-weight: 800; color: #1c1c1c; }
+  .flash { margin-top: 8px; background: none; border: 0; color: #fff; font-size: 14px; cursor: pointer; }
+  .album { margin-top: 36px; background: none; border: 0; color: #fff; cursor: pointer; text-align: center; }
+  .album span { width: 54px; height: 54px; border-radius: 50%; background: #3d3818; display: grid; place-items: center; margin: 0 auto 8px; font-size: 22px; }
+  .act { background: #f4f5f7; flex: 1; overflow: auto; display: flex; flex-direction: column; }
+  .act .nav, .act .nav button { background: #fff; color: #111; }
+  .act-body { padding: 12px 16px 24px; }
+  .stand { background: #fff; border-radius: 16px; padding: 22px 16px; text-align: center; color: #333; }
+  .stand-art { width: 120px; height: 92px; margin: 0 auto 12px; border-radius: 8px 8px 4px 4px; background: linear-gradient(#eee, #ddd); position: relative; }
+  .stand-art:before { content: "PAY"; position: absolute; top: 8px; left: 28px; right: 28px; background: #ff7a1a; color: #fff; font-size: 11px; font-weight: 800; border-radius: 4px 4px 0 0; }
+  .stand-art:after { content: ""; position: absolute; top: 24px; left: 34px; width: 52px; height: 52px; background: url("media/qr-style-ref.png") center / contain no-repeat; }
+  .ref { margin-top: 18px; text-align: left; color: #b0b0b0; border-bottom: 1px solid #e5e5e5; padding-bottom: 10px; }
+  .got { background: #fff; border-radius: 16px; padding: 8px 14px; margin-top: 16px; }
+  .got .row { display: flex; gap: 10px; align-items: center; padding: 10px 0; }
+  .got .ico { width: 28px; text-align: center; }
+  .acct-pick { width: 100%; text-align: left; background: #fff; border: 1px dashed #ff7a1a; color: #e25c00; border-radius: 12px; padding: 14px; font-weight: 750; cursor: pointer; }
+  .acct { background: #f7f7f7; border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: center; }
+  .acct .ava { width: 46px; height: 46px; border-radius: 50%; background: #e4e4e4; flex: none; }
+  .acct b { display: block; }
+  .acct small { display: block; color: #777; margin-top: 2px; }
+  .bind-banner { margin: 8px 16px 0; background: #fff4e8; border: 1px solid #ff7a1a; color: #c2410c; border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 750; text-align: center; }
+  .bind-banner b { display: block; margin-top: 4px; font-size: 18px; }
+  .hero-illu { text-align: center; padding: 36px 24px 8px; font-size: 42px; }
+  .center-copy { text-align: center; padding: 8px 28px; }
+  .center-copy h2 { font-size: 22px; }
+  .center-copy p { color: #666; margin-top: 8px; }
+  .remark { width: auto; font-size: 13px; line-height: 1.55; color: #333; background: #fff; border-radius: 12px; padding: 14px 16px; }
+  .remark h2 { font-size: 16px; margin-bottom: 8px; }
+  .user-bar { background: #ffe14a; }
+  .user-bar .nav, .user-bar .nav button { color: #111; }
+  .swap { background: none; border: 0; color: #ff6a00; font-weight: 750; font-size: 13px; cursor: pointer; }
+  .prof { flex: 1; overflow: auto; background: #fff; display: flex; flex-direction: column; }
+  .prof-top { background: linear-gradient(180deg, #ff8f1f 0%, #ffb15a 72%, #fff 72%); text-align: center; color: #fff; }
+  .prof-top .nav, .prof-top .nav button { color: #fff; }
+  .prof-top h2 { color: #111; font-size: 20px; padding: 0 18px 12px; }
+  .pico { font-style: normal; }
+  .shop-badge { width: 72px; height: 72px; border-radius: 50%; background: #fff; margin: 8px auto 12px; display: grid; place-items: center; font-size: 28px; box-shadow: 0 6px 16px rgba(0,0,0,.06); }
+  .prof-hero h2 { font-size: 20px; padding: 0 12px 18px; }
+  .plist { background: #fff; }
+  .plist button { width: 100%; display: flex; align-items: center; gap: 12px; background: #fff; border: 0; border-bottom: 1px solid #f2f2f2; padding: 16px; font-size: 16px; text-align: left; cursor: pointer; }
+  .plist button span { margin-left: auto; color: #bbb; }
+  .pico { width: 22px; text-align: center; color: #ff7a1a; }
+  .ops { flex: 1; overflow: auto; background: #f4f5f7; display: flex; flex-direction: column; }
+  .ops .nav, .ops .nav button { color: #111; }
+  .ops-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 8px; gap: 8px; }
+  .ops-head b { font-size: 14px; line-height: 1.35; }
+  .add-link { background: none; border: 0; color: #ff7a1a; font-weight: 750; cursor: pointer; white-space: nowrap; }
+  .op-item { width: calc(100% - 32px); margin: 0 16px; background: #fff; border: 0; border-bottom: 1px solid #f3f3f3; display: flex; gap: 10px; align-items: center; padding: 12px; text-align: left; cursor: pointer; }
+  .op-item:first-child { border-radius: 16px 16px 0 0; }
+  .op-item:last-child { border-radius: 0 0 16px 16px; border-bottom: 0; }
+  .ava { width: 40px; height: 40px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-weight: 800; flex: none; }
+  .op-item small, .who small { color: #888; display: block; }
+  .who { text-align: center; padding: 8px 0 12px; }
+  .who .op-meta { margin-top: 16px; }
+  .who .op-meta .field { text-align: center; padding-top: 10px; }
+  .who .op-meta .field small,
+  .who .op-meta .field b { display: block; text-align: center; }
+  .who .ava { width: 72px; height: 72px; margin: 0 auto 8px; font-size: 24px; }
+  .access { color: #888; font-size: 13px; margin: 8px 0; }
+  .toggle { width: 44px; height: 26px; border-radius: 13px; border: 0; background: #ddd; position: relative; cursor: pointer; flex: none; }
+  .toggle:after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+  .toggle.on { background: #ff7a1a; }
+  .toggle.on:after { left: 21px; }
+  .now-store { margin: 12px 16px; background: #fff7e8; border-radius: 12px; padding: 12px 14px; }
+  .now-store small { color: #8a5a00; display: block; font-size: 12px; letter-spacing: .02em; }
+  .now-store b { display: block; margin-top: 2px; font-size: 16px; }
+  .methods { display: flex; gap: 10px; padding: 0 16px; }
+  .methods button { flex: 1; background: #fff; border: 1px solid #eee; border-radius: 14px; padding: 12px 8px; cursor: pointer; }
+  .methods button.on { border-color: #ff7a1a; background: #fff4ea; }
+  .add-card { margin: 12px 16px; background: #fff; border-radius: 16px; padding: 18px 16px 20px; text-align: center; }
+  .add-card h2 { font-size: 18px; line-height: 1.35; }
+  .add-card p { color: #888; margin: 8px 0 14px; }
+  .mini-qr { width: 180px; height: 180px; margin: 0 auto; }
+  .refresh { color: #888; margin-top: 12px; }
+  .refresh b { color: #ff7a1a; }
+  .phone-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #eee; padding: 8px 0; text-align: left; }
+  .phone-row input { flex: 1; border: 0; font-size: 18px; outline: none; }
+  .nextbtn { width: 100%; height: 48px; border: 0; border-radius: 24px; background: #e6e6e6; color: #aaa; font-size: 16px; margin-top: 18px; }
+  .branch-input { width: 100%; height: 48px; border: 1px solid #eee; border-radius: 12px; padding: 0 12px; font-size: 16px; margin-top: 8px; }
+  .nextbtn.ready { background: #ff7a1a; color: #fff; cursor: pointer; }
+  .invite-note { background: #f6f6f6; border-radius: 10px; padding: 10px; color: #666; font-size: 13px; text-align: left; margin: 8px 0 14px; }
+  .notice-card { margin: 16px; background: #fff; border-radius: 14px; padding: 14px; }
+  .notice-card b { display: block; margin-bottom: 6px; }
+  .plain { cursor: default; }
+  .set-label { color: #888; font-size: 13px; margin: 14px 16px 8px; }
+  .set-card { margin: 0 16px; background: #fff; border-radius: 16px; padding: 14px; }
+  .store-note { margin: 12px 16px; background: #fff4e5; border: 1px solid #ffd7a8; border-radius: 14px; padding: 12px 14px; }
+  .store-note small { color: #8a5a00; display: block; }
+  .store-note b { display: block; margin: 4px 0; font-size: 16px; }
+  .store-note p { color: #5c4b00; font-size: 13px; line-height: 1.4; }
+  .preview { background: none; border: 0; color: #ff7a1a; font-weight: 700; cursor: pointer; }
+  .auth { color: #888; font-size: 13px; white-space: nowrap; }
+  .bizline { font-size: 14px; font-weight: 750; color: #5c4b00; }
+  .hist { flex: 1; overflow: auto; background: #f4f5f7; display: flex; flex-direction: column; }
+  .hist-top { background: #ff8a1a; color: #fff; }
+  .hist-top .nav, .hist-top .nav button { color: #fff; }
+  .filters { background: #fff; padding: 14px 16px 10px; }
+  .filters .top { display: flex; justify-content: space-between; align-items: center; }
+  .filters .top button { background: none; border: 0; color: #999; cursor: pointer; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { border: 1px solid #ffb26b; color: #e25c00; border-radius: 16px; padding: 6px 10px; font-size: 13px; background: #fff; }
+  .htabs { display: flex; background: #fff; border-bottom: 1px solid #f2f2f2; }
+  .htabs button { flex: 1; border: 0; background: #fff; padding: 12px 0; font-weight: 750; color: #999; border-bottom: 3px solid transparent; cursor: pointer; }
+  .htabs button.on { color: #ff7a1a; border-bottom-color: #ff7a1a; }
+  .hitem { display: flex; gap: 10px; align-items: center; padding: 12px 16px; background: #fff; border-bottom: 1px solid #f3f3f3; }
+  .hitem .ava { width: 40px; height: 40px; }
+  .poster { background: #ffd000; height: 100%; overflow: auto; text-align: center; padding: 36px 22px 28px; position: relative; }
+  .poster .back { position: absolute; left: 10px; top: 12px; border: 0; background: transparent; font-size: 22px; cursor: pointer; }
+  .poster h1 { font-size: 30px; line-height: 1.12; }
+  .poster .sub { margin-top: 10px; color: #3d3200; font-weight: 650; }
+  .poster .note { margin-top: 16px; color: #5c4b00; }
+  .poster .amt { font-size: 32px; font-weight: 850; margin-top: 8px; }
+  .poster .scan { font-size: 28px; font-weight: 850; margin-top: 16px; }
+  .stores-dl { display: flex; gap: 8px; justify-content: center; margin-top: 22px; align-items: center; }
+  .badge { background: #111; color: #fff; border-radius: 8px; padding: 6px 8px; font-size: 11px; text-align: left; line-height: 1.2; }
+  .fgroup { margin: 8px 0 12px; }
+  .fgroup h4 { font-size: 16px; margin-bottom: 8px; }
+  .fchips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fchip { border: 1px solid #e4e4e4; background: #fff; color: #444; border-radius: 18px; padding: 7px 12px; cursor: pointer; font-size: 14px; }
+  .fchip.on { border-color: #ff7a1a; color: #ff7a1a; }
+  .fgroup.locked .fchip { cursor: default; pointer-events: none; opacity: .45; }
+  .filter-actions { display: flex; gap: 12px; margin-top: 8px; }
+  .filter-actions .ghost, .filter-actions .cta { flex: 1; margin-top: 0; }
+  .recent h3 span { cursor: pointer; }
+  .profile-biz { background: none; border: 0; color: #fff; font-size: 22px; font-weight: 800; cursor: pointer; }
+  .biz-page { flex: 1; overflow: auto; background: #f4f5f7; display: flex; flex-direction: column; }
+  .biz-page .nav, .biz-page .nav button { background: #ff7a1a; color: #fff; }
+  .biz-sub { color: rgba(255,255,255,.85); font-size: 13px; font-weight: 500; margin-left: 8px; }
+  .biz-card, .br-row, .info-row { width: calc(100% - 32px); margin: 8px 16px; background: #fff; border: 0; border-radius: 14px; padding: 14px; display: flex; gap: 12px; align-items: center; text-align: left; cursor: pointer; }
+  .biz-card b, .br-row b, .info-row b { display: block; }
+  .biz-card small, .br-row small, .info-row small { color: #888; }
+  .biz-mark { width: 42px; height: 42px; border-radius: 10px; background: #ffe14a; display: grid; place-items: center; flex: none; }
+  .pill { margin-left: auto; background: #e7f8ee; color: #19a35b; border-radius: 12px; padding: 4px 8px; font-size: 12px; font-weight: 700; flex: none; }
+  .sec-label { color: #8a8a8a; font-size: 12px; letter-spacing: .06em; margin: 16px 16px 4px; }
+  .add-line { margin: 8px 16px; width: calc(100% - 32px); height: 46px; border-radius: 24px; border: 1px solid #ddd; background: #fff; font-weight: 750; cursor: pointer; }
+  .add-line.solid { background: #ff7a1a; color: #fff; border: 0; }
+  .who-card { margin: 0 16px; background: #fff; border-radius: 14px; overflow: hidden; }
+  .who-card .op-item { width: 100%; }
+  .tag { display: inline-block; background: #e7f8ee; color: #19a35b; border-radius: 10px; padding: 2px 8px; font-size: 12px; margin-left: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="note">
+    <div class="case-row">
+      <div>
+        <button class="menu on" id="menu1" type="button">Scenario 1 · Collections and transaction history</button>
+        <div class="subcases" id="subs1">
+          <button class="submenu on" id="menu1owner" type="button">Owner actions</button>
+          <button class="submenu" id="menu1op" type="button">Operator actions</button>
+        </div>
+        <div id="scene1copy">
+          <div id="scene1ownerCopy">
+            <h1>Owner actions</h1>
+            <p>On the home page, the Owner can switch business lines. On the QR page, they can switch branches under the business selected on the home page.</p>
+            <p>The Owner can view collection records for every business and branch.</p>
+          </div>
+          <div id="scene1opCopy" class="hidden">
+            <h1>Operator actions</h1>
+            <p>An Operator belongs to only one branch, so the QR page has no branch switch. They can only see transactions under the current branch from after they joined.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="case-row">
+      <div>
+        <button class="menu" id="menu2" type="button">Scenario 2 · Option 3 and Option 4</button>
+        <div class="subcases hidden" id="subs2">
+          <button class="submenu" id="menu2kit" type="button">Apply for in-store materials</button>
+          <div id="scene2copy" class="hidden">
+            <h1>Apply for in-store materials</h1>
+            <p>The shop owner applies for offline QR materials. The entry is only on the merchant (Owner) payment QR page. The overall flow is unchanged. Every later step adds the store name “business name + branch name”, so it is clear which store the materials belong to.</p>
+            <p id="scene2step" class="hidden"></p>
+          </div>
+          <div class="subcases nest hidden" id="subs2kit">
+            <div class="case-row">
+              <div>
+                <button class="submenu" id="menu2opt1" type="button">Option 1 · Material code includes the branch name</button>
+                <div id="scene2aCopy" class="hidden">
+                  <h1>Option 1 · Material code includes the branch name</h1>
+                  <p>Start from the Owner QR page. Tap Download QR code. The download shows the business name + branch name. After the store is closed, this code is void. When the user scans it to pay, they get an error and do not enter checkout.</p>
+                </div>
+              </div>
+            </div>
+            <div class="case-row">
+              <div>
+                <button class="submenu" id="menu2opt2" type="button">Option 2 · Material code shows only the business name</button>
+                <div id="scene2bCopy" class="hidden">
+                  <h1>Option 2 · Material code shows only the business name</h1>
+                  <p>Start from the Owner QR page. Tap Download QR code. The download shows only the business name. The store is closed, but the code has no branch, so the business can reclaim it. The user scans it, enters checkout, and can complete payment.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button class="submenu" id="menu2bind" type="button">Bind a blank code</button>
+          <div id="scene4copy" class="hidden">
+            <h1>Bind a blank code</h1>
+            <p>On the home page, the Owner taps Scan QR, scans a blank code that is not bound yet, and binds it to a branch under a business.</p>
+            <p>The activation page has Business and Branch dropdowns. Business defaults to the business selected on the Owner home page. Branch starts empty. Address and phone appear only after a branch is selected. Until a branch is selected, the next step, Activate, stays grey.</p>
+            <p>The success page states which branch this code was assigned to.</p>
+          </div>
+          <p id="scene4step" class="hidden"></p>
+        </div>
+      </div>
+    </div>
+    <div class="case-row">
+      <div>
+        <button class="menu" id="menu3" type="button">Scenario 3 · Staff management</button>
+        <div id="scene3copy" class="hidden">
+          <h1>Scenario 3</h1>
+          <p>Open a specific branch to see its current staff and manage them. Staff can be moved between branches under the same business. The Owner’s change takes effect immediately and a notification is sent to the operator. After moving to the new store, the operator can only view and operate that store’s transactions.</p>
+          <p id="scene3step" class="hidden"></p>
+        </div>
+      </div>
+    </div>
+    <div class="case-row">
+      <div>
+        <button class="menu" id="menu4" type="button">Scenario 4 · User scans a departed operator’s payment code</button>
+        <div id="sceneDepartCopy" class="hidden">
+          <h1>Scenario 4</h1>
+          <p>After a staff member leaves, the offline QR codes they generated are returned to the store, so the codes still work. Handled by is fixed as “Shop Owner”.</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="phone" id="phone">
+    <section class="screen on" id="screen-home">
+      <div class="home-frame" id="homeOwner">
+      <div class="home-scroll">
+      <div class="home-hero">
+        <div class="status light"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="hero-top">
+          <div class="biz-pill">Business <span class="knob"></span></div>
+          <div class="hero-icons"><span>🔔</span></div>
+        </div>
+        <div class="hello">
+          <h2 id="ownerHello">McDonald's</h2>
+          <button class="role" id="roleBtn" type="button">Owner ⇄</button>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="bal"><span>Total balance 👁</span><span>****** IQD</span></div>
+        <div class="qi">
+          <div><b>Qi Account number 123456789</b><br>Balance 👁<br><b>****** IQD</b><br><small>My Cards &gt;</small></div>
+          <div class="bubble" style="background:#fff;color:#333;border:1px solid #eee">🏦</div>
+        </div>
+      </div>
+      <div class="dots"><i class="on"></i><i></i><i></i></div>
+      <div class="actions quad" id="ownerActions">
+        <div><div class="bubble">↗</div>Send</div>
+        <button id="scanQr" type="button"><div class="bubble">▦</div>Scan QR</button>
+        <div id="cashIn" class="hidden"><div class="bubble">↓</div>Cash in</div>
+        <div id="cashOut" class="hidden"><div class="bubble">↑</div>Cash out</div>
+        <div><div class="bubble">▣</div>Groupon</div>
+        <div id="reportsInRow"><div class="bubble">▤</div>Reports</div>
+      </div>
+      <div class="recent">
+        <h3>Recent Transactions <span id="viewAllOwner">View all &gt;</span></h3>
+        <div class="tx"><div class="mark" style="background:#ffe14a">Q</div><div><b>09/08/2023 10:23</b>Super Qi<br><small>Cash in</small></div><div class="amt">+ 8,000 IQD<em>Successful</em></div></div>
+        <div class="tx"><div class="mark" style="background:#fff;border:1px solid #eee">●</div><div><b>09/08/2023 10:40</b><small>Cash out</small></div><div class="amt">- 8,000 IQD</div></div>
+      </div>
+      </div>
+      <nav class="dock">
+        <button class="tab on" type="button"><span class="ico">⌂</span>Home</button>
+        <button class="tab nav-business" type="button"><span class="ico">💼</span>Business</button>
+        <div class="qr-slot"><button class="showqr" id="showQr" type="button" aria-label="Show QR">▦</button>Show QR</div>
+        <button class="tab" type="button"><span class="ico">💳</span>Cards</button>
+        <button class="tab nav-profile" type="button"><span class="ico">☺</span>Profile</button>
+      </nav>
+      </div>
+      <div class="home-frame hidden" id="homeOperator">
+        <div class="home-scroll" style="background:#fff">
+          <div class="op-hero">
+            <div class="status light"><span>9:30</span><span>▮ LTE</span></div>
+            <div class="hero-top">
+              <div class="biz-pill">Business <span class="knob"></span></div>
+            </div>
+          </div>
+          <div class="op-card">
+            <div class="op-head">
+              <div class="op-logo">M</div>
+              <div class="op-name" id="opHomeName">Baghdad International Airport Branch</div>
+              <button class="op-badge" id="roleBtnOp" type="button">Operator ⇄</button>
+            </div>
+            <div class="op-k">My Money Collection</div>
+            <div class="op-money">100,000,000 IQD</div>
+            <div class="stats">
+              <div class="stat"><small>Payments</small><b>200</b></div>
+              <div class="stat"><small>Avg. Payment Amount</small><b>80,000 IQD</b></div>
+              <div class="stat"><small>Refunds</small><b>4</b></div>
+              <div class="stat"><small>Refunded</small><b>10,000 IQD</b></div>
+            </div>
+            <div class="op-date">Date: 26/08/2026</div>
+            <div class="op-fine">For business reference only. Don't use this data for account reconciliation.<b>Only cover the transaction on current store</b></div>
+          </div>
+          <div class="op-recent">
+            <h3>Recent Transactions <span id="viewAllOp">View All &gt;</span></h3>
+            <div class="tx"><div class="qball">Q</div><div><b>09/08/2023 10:23</b><small>SuperQi<br>Acceptance</small></div><div class="amt">-1,800 IQD<em>Successful</em></div></div>
+            <div class="tx"><div class="qball">Q</div><div><b>09/08/2023 10:23</b><small>SuperQi<br>Acceptance</small></div><div class="amt">+1,800 IQD<em>Successful</em></div></div>
+            <div class="tx"><div class="qball">Q</div><div><b>09/08/2023 10:23</b><small>SuperQi<br>Acceptance</small></div><div class="amt">-1,800 IQD<em class="bad">Unsuccessful</em></div></div>
+          </div>
+        </div>
+        <div class="op-tools">
+          <button class="iconbtn bell" id="openNotice" type="button" aria-label="Notifications">🔔<i id="noticeDot" class="hidden"></i></button>
+        </div>
+        <nav class="dock">
+          <button class="tab on" type="button"><span class="ico">⌂</span>Home</button>
+          <button class="tab nav-business" type="button"><span class="ico">💼</span>Business</button>
+          <div class="qr-slot"><button class="showqr" id="showQrOp" type="button" aria-label="Show QR">▦</button>Show QR</div>
+          <button class="tab" type="button"><span class="ico">💳</span>Cards</button>
+          <button class="tab nav-profile" type="button"><span class="ico">☺</span>Profile</button>
+        </nav>
+      </div>
+      <div class="sheet-mask role-sheet" id="roleMask">
+        <div class="sheet">
+          <div class="grab"></div>
+          <h3>Switch Business &amp; Roles</h3>
+          <div id="roleList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-qr">
+      <div class="qr-top">
+        <div class="status light"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav">
+          <button id="qrBack" type="button">←</button>
+          Payment QR Code
+          <button class="switch-btn" id="openSwitch" type="button" aria-label="Switch branch">⇄</button>
+        </div>
+      </div>
+      <div class="yellow">
+        <div class="logo" id="logo">M</div>
+        <div class="bizline" id="qrBiz">McDonald's</div>
+        <div class="mname" id="qrBranch">Baghdad International Airport Branch</div>
+        <div class="desc" id="qrDesc"></div>
+        <div class="op" id="opBadge">Operator</div>
+        <div class="note-line">note placeholder</div>
+        <div class="money" id="qrAmount">50,000 IQD</div>
+        <img class="qr-style" id="codebox" src="media/qr-style-ref.png" alt="Payment QR">
+        <div class="scan">Scan the QR<br>Pay With QI</div>
+        <div class="qr-links">
+          <button id="setAmount" type="button">Set amount</button>
+          <span>|</span>
+          <button id="download" type="button">Download QR code</button>
+        </div>
+      </div>
+      <button class="kit-entry" id="openKit" type="button">Get your in-store QR kit</button>
+      <div class="history" id="openCollect"><span>Collection history</span><span>&gt;</span></div>
+      <div class="tip hidden" id="tip">
+        The top-right control only switches stores under the current business. It cannot switch to another business. After a switch, the top of the code shows the business name plus the branch name.
+        <br><button id="tipOk" type="button">Got it</button>
+      </div>
+      <div class="sheet-mask" id="switchMask">
+        <div class="sheet">
+          <div class="grab"></div>
+          <h3>Switch branch</h3>
+          <div id="switchList"></div>
+        </div>
+      </div>
+      <div class="sheet-mask" id="amountMask">
+        <div class="sheet amount-pad">
+          <div class="grab"></div>
+          <h3>Set amount</h3>
+          <p style="color:#666;font-size:13px;margin-bottom:8px">Changing the amount creates a new static code with that amount. The old code is disabled.</p>
+          <input id="amountInput" inputmode="numeric" value="50000" />
+          <button class="paybtn" id="amountSave" type="button">Use this amount</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-kit">
+      <div class="kit">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav" style="background:#fff"><button id="kitBack" type="button">←</button> Get your in-store QR kit</div>
+        <div class="kit-body">
+          <h2>Apply in store QR Material</h2>
+          <p class="lead">Get official SuperQi QR payment materials to accept customer payments easily, securely, and conveniently at your store.</p>
+          <div class="branch-card"><small>Branch name</small><b class="kit-branch"></b></div>
+          <div class="card kit-row">
+            <div class="kit-photo">QR<br>KIT</div>
+            <div>
+              <b>QR Code Kit</b>
+              <div style="color:#666;font-size:13px;margin:4px 0">QR acrylic stand x 1<br>QR sticker x 2</div>
+              <div><span class="price">8,500 IQD</span><span class="free">Free</span></div>
+            </div>
+            <button class="apply" id="kitApply" type="button">Apply</button>
+          </div>
+          <div class="warn">You can place up to 3 orders within a 180 days.</div>
+          <h2>What You Get</h2>
+          <div class="card">
+            <div class="benefit"><div>▦</div><div><b>High-Quality QR Code</b><span>Waterproof and durable material</span></div></div>
+            <div class="benefit"><div>⏱</div><div><b>Quick delivery</b><span>Only a few days for delivery, with real-time status</span></div></div>
+            <div class="benefit"><div>▣</div><div><b>Secure payment</b><span>Bank-level encryption protection</span></div></div>
+          </div>
+        </div>
+        <div class="kit-tabs"><button class="on" type="button">Apply Material</button><button id="myOrders" type="button">My Orders</button></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-kit-detail">
+      <div class="kit">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav" style="background:#fff"><button id="detailKitBack" type="button">←</button> QR Kit Detail</div>
+        <div class="kit-body">
+          <div class="card" style="background:#f6f1e6;text-align:center;padding:18px">QR stand + 2 stickers</div>
+          <div class="card">
+            <div class="kit-row" style="justify-content:space-between"><b>QR Code Kit</b><div><span class="price">8,500 IQD</span><span class="free">Free</span></div></div>
+            <div style="color:#666;font-size:13px">QR acrylic stand x 1<br>QR sticker x 2</div>
+          </div>
+          <div class="branch-card"><small>Branch name</small><b class="kit-branch"></b></div>
+          <div class="card">
+            <b>Material language</b>
+            <div style="color:#888;font-size:13px;margin:4px 0 8px">Language printed on all items in your kit.</div>
+            <div class="lang">
+              <button class="on" id="langAr" type="button">Arabic</button>
+              <button id="langKu" type="button">Kurdish</button>
+            </div>
+          </div>
+          <div class="card kit-row" style="justify-content:space-between">
+            <div><b>Quantity</b><div style="color:#888;font-size:13px">Up to 3 kits per order</div></div>
+            <div class="qty"><button id="qtyMinus" type="button">−</button> <b id="qtyVal">1</b> <button id="qtyPlus" type="button">+</button></div>
+          </div>
+          <div class="card">
+            <small style="color:#888">Name</small><div>QR Code Kit</div>
+            <small style="color:#888">Size</small><div>QR sticker: 10 × 14.8 cm</div>
+            <small style="color:#888">Material</small><div>Waterproof PVC + Acrylic stand</div>
+          </div>
+        </div>
+        <div class="foot"><div>Total: <b>0 IQD</b></div><button class="cta" id="kitConfirm" type="button">Confirm</button></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-kit-confirm">
+      <div class="kit">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav" style="background:#fff"><button id="confirmBack" type="button">←</button> Confirm Your Order</div>
+        <div class="kit-body">
+          <div class="branch-card"><small>Branch name</small><b class="kit-branch"></b></div>
+          <div class="card">
+            <div>جسر السماء 14 يوليو، بغداد</div>
+            <div style="color:#888;font-size:13px">Mustafa &nbsp;|&nbsp; +964 7701234567</div>
+          </div>
+          <div class="card kit-row">
+            <div class="kit-photo">QR<br>KIT</div>
+            <div><b>QR Code Kit</b><div style="color:#666;font-size:13px">QR acrylic stand x 1<br>QR sticker x 2</div><div><span class="price">8,500 IQD</span><span class="free">Free</span></div></div>
+          </div>
+          <div class="card">
+            <div class="kit-row" style="justify-content:space-between"><span>Material language</span><b id="confirmLang">Arabic</b></div>
+            <div class="kit-row" style="justify-content:space-between;margin-top:10px"><div><b>Quantity</b><div style="color:#888;font-size:13px">Up to 3 kits per order</div></div><div class="qty"><button id="qtyMinus2" type="button">−</button> <b id="qtyVal2">1</b> <button id="qtyPlus2" type="button">+</button></div></div>
+          </div>
+        </div>
+        <div class="foot"><div>Total: <b>0 IQD</b></div><button class="cta" id="placeOrder" type="button">Place Order</button></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-kit-done">
+      <div class="kit" style="background:#fff">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="hero-illu">📋🚚</div>
+        <div class="center-copy">
+          <h2>Your order is confirmed</h2>
+          <p>You can check your order details and track delivery status anytime in my orders.</p>
+        </div>
+        <div class="branch-card" style="margin:16px 16px 0"><small>Branch name</small><b class="kit-branch"></b></div>
+        <div style="margin-top:auto;padding:16px">
+          <button class="cta" id="viewOrder" type="button" style="width:100%">View Order Details</button>
+          <button class="ghost" id="kitHome" type="button">Go to Homepage</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-kit-order">
+      <div class="kit">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav" style="background:#fff"><button id="orderBack" type="button">←</button> Order Detail</div>
+        <div class="kit-body">
+          <div class="card"><b style="color:#1677ff">Order Received</b><div style="color:#666">Thanks for your order! You'll see updates here</div></div>
+          <div class="card">
+            <div class="kit-row">
+              <div class="kit-photo">QR</div>
+              <div><b>QR Code Kit</b> <span class="free">Free</span><div style="color:#666;font-size:13px">QR acrylic stand x 1<br>QR sticker x 2<br>Material language: <span id="orderLang">Arabic</span></div></div>
+              <b id="orderQty">x1</b>
+            </div>
+            <div style="text-align:right;margin-top:8px">Total <b>0 IQD</b></div>
+          </div>
+          <div class="branch-card"><small>Branch name</small><b class="kit-branch"></b></div>
+          <div class="card">
+            <div class="meta-line"><span>Order Number</span><b>AUO2026113011360473</b></div>
+            <div class="meta-line"><span>Order Date</span><b>30/11/2026 11:36</b></div>
+            <div class="meta-line"><span>Recipient Name</span><b>Mustafa<br>+964 7701234567</b></div>
+            <div class="meta-line"><span>Delivery Address</span><b>جسر السماء 14 يوليو، بغداد</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-scan">
+      <div class="scan-page">
+        <div class="status light" style="background:#ff7a1a;color:#fff"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav"><button id="scanBack" type="button">←</button> Scan</div>
+        <div class="scan-stage">
+          <button class="finder" id="scanFrame" type="button" aria-label="Scan the empty QR">
+            <i></i><i></i><i></i><i></i>
+            <div class="fake-qr"></div>
+            <div class="beam"></div>
+          </button>
+          <div class="scan-ar">امسح الرمز وادفع</div>
+          <div class="scan-en">Scan To Pay</div>
+          <button class="flash" id="flashBtn" type="button">Tap to turn off flashlight</button>
+          <button class="album" id="scanAlbum" type="button"><span>🖼</span>Select from album</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-activate">
+      <div class="act">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav"><button id="activateBack" type="button">←</button> Activate the QR code</div>
+        <div class="act-body">
+          <div class="stand">
+            <div class="stand-art"></div>
+            <p>Activate the QR code to link it to your merchant account and get ready to accept payments from customers.</p>
+            <div class="ref">Referral code (Optional)</div>
+          </div>
+          <h3 style="margin:18px 0 8px">What you get</h3>
+          <div class="got">
+            <div class="row"><div class="ico">▦</div><div>Claim your QR code for free</div></div>
+            <div class="row"><div class="ico">◈</div><div>Get an official merchant QR code</div></div>
+            <div class="row"><div class="ico">▤</div><div>Track your payments in real time</div></div>
+          </div>
+          <label class="bind-field">Business
+            <select id="bindBiz"></select>
+          </label>
+          <label class="bind-field">Branch
+            <select id="bindBranch"></select>
+          </label>
+          <div class="bind-contact hidden" id="bindContact">
+            <div class="field"><small>Phone</small><b id="bindPhone"></b></div>
+            <div class="field"><small>Address</small><b id="bindAddress"></b></div>
+          </div>
+        </div>
+        <div style="padding:12px 16px 20px;background:#f4f5f7">
+          <button class="cta" id="activateBtn" type="button" disabled style="width:100%">Activate QR code</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-bind-done">
+      <div class="kit" style="background:#fff">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="hero-illu" style="font-size:42px;color:#16a34a">✓</div>
+        <div class="center-copy">
+          <h2>You’re all set!</h2>
+          <p>Your QR code is ready to accept payments. Customers can scan it to pay.</p>
+        </div>
+        <div class="bind-banner">This QR code is for <b id="bindDoneName"></b></div>
+        <div class="card" style="margin:16px">
+          <b>Tips:</b>
+          <div style="color:#666;margin-top:4px">Place your QR code where customers can easily see it, like at the checkout counter.</div>
+        </div>
+        <div style="margin-top:auto;padding:16px">
+          <button class="cta" id="bindDone" type="button" style="width:100%">Done</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-payer">
+      <img class="ref-fill" src="media/user-home-scan-ref.png" alt="User homepage">
+      <button class="scan-hot" id="payerScan" type="button" aria-label="Scan QR"></button>
+    </section>
+
+    <section class="screen" id="screen-payer-scan">
+      <img class="ref-fill" src="media/scan-qr-reveal-ref.png" alt="Scanning an offline QR">
+      <button class="scan-close" id="payerScanBack" type="button" aria-label="Close scan">×</button>
+      <div class="reveal-card">
+        <img class="qr-style" id="revealCode" src="media/qr-style-ref.png" alt="Offline QR">
+        <b id="revealName">McDonald's Baghdad International Airport Branch</b>
+      </div>
+      <button class="reveal-hot" id="payerScanFrame" type="button" aria-label="Scanned QR"></button>
+    </section>
+
+    <section class="screen" id="screen-pay-error">
+      <div class="fail-page">
+        <div class="status fail-bar"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="fail-nav"><button id="payErrBack" type="button" aria-label="Back">←</button></div>
+        <div class="fail-body">
+          <div class="suitcase" aria-hidden="true">
+            <svg width="72" height="72" viewBox="0 0 64 64" fill="none">
+              <path d="M24 18v-2a8 8 0 0 1 16 0v2" stroke="#fff" stroke-width="3"/>
+              <rect x="14" y="20" width="36" height="28" rx="6" stroke="#fff" stroke-width="3"/>
+              <circle cx="26" cy="32" r="1.8" fill="#fff"/>
+              <circle cx="38" cy="32" r="1.8" fill="#fff"/>
+              <path d="M29 40c1 .9 2.2 1.3 3 1.3s2-.4 3-1.3" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="48" cy="42" r="8" fill="#fff"/>
+              <text x="48" y="46" text-anchor="middle" font-size="12" font-weight="800" fill="#f0b400">!</text>
+            </svg>
+          </div>
+          <h2>Operation failed</h2>
+          <p>This branch is closed, kindly reach out to other one.</p>
+          <button class="donebtn" id="payErrDone" type="button">OK</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-pay">
+      <div class="pay-bg">
+        <div class="status">9:30</div>
+        <h3>Recipient</h3>
+        <div class="recip"><div class="logo" id="payLogo" style="width:36px;height:36px;margin:0;font-size:16px">M</div><b id="payRecipient">McDonald's</b></div>
+      </div>
+      <div class="pay-sheet">
+        <button class="x" id="payClose" type="button">×</button>
+        <h2 id="payTitle">Pay to McDonald's</h2>
+        <div class="sub">Note placeholder</div>
+        <div class="big" id="payAmount">50,000 IQD</div>
+        <div class="box">
+          <h4>Promo</h4>
+          <div class="rowline"><div><b>Registration reward</b><br><small style="color:#888">Promo description placeholder</small></div><div class="promo">-1,000 IQD &gt;</div></div>
+        </div>
+        <div class="box">
+          <h4>Payment method</h4>
+          <div class="rowline"><div><b>Saving Account</b><br><small style="color:#888">Available: 20,000 IQD</small></div><div class="radio on"></div></div>
+          <div class="rowline"><div><b>5231 12** **** 5643</b><br><small style="color:#888">Expiry date 06/24</small></div><div class="radio"></div></div>
+        </div>
+        <button class="paybtn" id="payBtn" type="button">Pay</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-face">
+      <div class="face-mask on"></div>
+      <div class="face-card">
+        <div class="face-ring">🙂</div>
+        <h2>Face verification</h2>
+        <p style="color:#666;margin-top:8px">Local face verification is in progress</p>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-result">
+      <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+      <div class="result">
+        <div class="ticket">
+          <div class="ok">✓</div>
+          <div style="color:#888">Money sent</div>
+          <h2 id="resAmount">50,000 IQD</h2>
+          <div class="kv"><span>Payment method</span><b>Saving Account</b></div>
+          <div class="kv"><span>Merchant name</span><b id="resMerchant">Ahmed Store</b></div>
+          <div class="kv"><span>Date and time</span><b id="resTime">30/11/2026 10:21</b></div>
+        </div>
+        <button class="donebtn" id="doneBtn" type="button">Done</button>
+        <button class="ghost" type="button">Share</button>
+        <div class="linkrow"><button id="toDetail" type="button">Transaction details</button></div>
+        <div class="linkrow hidden" id="toMerchantPay"><button id="toMerchantPayBtn" type="button">Merchant payment details</button></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-detail">
+      <div class="detail">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav"><button id="detailBack" type="button">←</button> Transaction details</div>
+        <div class="sum">
+          <b id="detAmount">+50,000 IQD</b>
+          <div class="oktag">✓ Successful</div>
+        </div>
+        <div class="panel">
+          <div style="font-weight:750;padding-top:8px">Order detail</div>
+          <div class="field"><small>Payment method</small><b>Saving Account</b></div>
+          <div class="field"><small>Transaction No.</small><b>b8772c39-e32b-452d-a7fd-0cbb2f69186</b></div>
+          <div class="field"><small>Merchant order No.</small><b>2022 0331 1112 1280 0110 1662 4250 0032 351</b></div>
+          <div class="field"><small>Merchant name</small><b id="merchantName">McDonald's Baghdad International Airport Branch</b></div>
+          <div class="field"><small>Handled by</small><b id="handledBy">shop owner</b></div>
+          <div class="field"><small>Consumer name</small><b>MUSTAFA MAHMOOD</b></div>
+          <div class="field"><small>Consumer account No.</small><b>+964 89***486</b></div>
+          <div class="field"><small>Transaction type</small><b>Acceptance</b></div>
+          <div class="field"><small>Date and time</small><b id="detTime">30/11/2026 10:21</b></div>
+          <div class="field"><small>Settlement status</small><b>Settled</b></div>
+          <div class="field"><small>Settlement date</small><b>30/11/2026</b></div>
+        </div>
+        <button class="refund" type="button">Refund</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-user">
+      <div class="detail">
+        <div class="user-bar">
+          <div class="status"><span>16:18</span><span>▮ LTE</span></div>
+          <div class="nav"><button id="userBack" type="button">←</button> <span style="font-size:20px">🍔</span> Transaction details</div>
+        </div>
+        <div class="sum">
+          <b id="userAmount">-50,000 IQD</b>
+          <div class="oktag">✓ Successful</div>
+        </div>
+        <div class="panel">
+          <div style="font-weight:750;padding-top:8px">Order detail</div>
+          <div class="field"><small>Payment method</small><b>Saving Account</b></div>
+          <div class="field"><small>Transaction No.</small><b>20261119111212800100166093100108680</b></div>
+          <div class="field"><small>Merchant name</small><b id="userMerchant">Joy test</b></div>
+          <div class="field"><small>Merchant order No.</small><b>9e3e6cc9-35dd-4269-8556-dd81b6179e5b</b></div>
+          <div class="field"><small>Transaction type</small><b>In-store purchase</b></div>
+          <div class="field"><small>Date and time</small><b id="userTime">19/11/2026 16:39</b></div>
+        </div>
+        <button class="ghost" type="button" style="margin:24px 16px;width:calc(100% - 32px)">Share</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-profile">
+      <div class="prof">
+        <div class="prof-top">
+          <div class="status light"><span>9:30</span><span>▮ LTE</span></div>
+          <div class="nav"><button id="profileBack" type="button">←</button> Profile</div>
+          <div class="shop-badge">🏪</div>
+          <button class="profile-biz" id="profileBiz" type="button">McDonald's ▾</button>
+        </div>
+        <div class="plist">
+          <button type="button"><i class="pico">🔔</i> Collection sound <span>&gt;</span></button>
+          <button type="button"><i class="pico">▤</i> Operation Reports <span>&gt;</span></button>
+          <button type="button"><i class="pico">▤</i> Account Statement <span>&gt;</span></button>
+          <button type="button"><i class="pico">▭</i> My cards <span>&gt;</span></button>
+          <button type="button"><i class="pico">🎧</i> Support <span>&gt;</span></button>
+          <button type="button"><i class="pico">↪</i> Log out <span>&gt;</span></button>
+        </div>
+      </div>
+      <div class="sheet-mask" id="profileBizMask">
+        <div class="sheet">
+          <div class="grab"></div>
+          <h3>Switch business</h3>
+          <div id="profileBizList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-biz-list">
+      <div class="biz-page">
+        <div class="status light"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav"><button id="bizListBack" type="button">←</button> <span>My businesses<br><small class="biz-sub" id="bizCount">2 businesses</small></span></div>
+        <div id="bizCards"></div>
+        <button class="add-line solid" type="button">+ Add business</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-biz">
+      <div class="biz-page">
+        <div class="status light"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav"><button id="bizBack" type="button">←</button> <span><b id="bizTitle">McDonald's</b><br><small class="biz-sub" id="bizMid">MID 1001</small></span></div>
+        <div class="card" style="margin:12px 16px;display:flex;justify-content:space-between;align-items:center">
+          <div><b id="bizKind">Restaurant</b><div id="bizPlace" style="margin-top:8px">Karrada, Baghdad</div></div>
+          <span class="pill">Active</span>
+        </div>
+        <div id="bizBranches"></div>
+        <button class="info-row" type="button"><span><b>Merchant info</b></span><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+        <button class="info-row" type="button"><span><b>Contract management</b></span><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-branch">
+      <div class="biz-page">
+        <div class="status light"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav"><button id="branchBack" type="button">←</button> <span><b id="branchTitle">Karrada Branch</b><br><small class="biz-sub" id="branchSub">Baghdad · MID 1001</small></span></div>
+        <div class="card" style="margin:12px 16px">
+          <div style="display:flex;justify-content:space-between"><small style="color:#ff7a1a;font-weight:800">BRANCH</small><span class="pill">Active</span></div>
+          <h2 id="branchName" style="margin:6px 0 10px">Karrada Branch</h2>
+          <div style="display:flex;gap:8px">
+            <button class="info-row" id="branchOpCount" type="button" style="width:auto;flex:1;margin:0"><span><small>Operators</small><b id="branchOpNum">0 &gt;</b></span></button>
+            <button class="info-row" id="branchQr" type="button" style="width:auto;flex:1;margin:0"><span><small>Branch QR</small><b>View &gt;</b></span></button>
+          </div>
+        </div>
+        <div class="sec-label">PROFILE</div>
+        <button class="info-row" type="button"><span><b>Customer-facing name</b><small id="branchFacing">McDonald's</small></span><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+        <button class="info-row" type="button"><span><b>Address and map pin</b><small id="branchAddress">Baghdad</small></span><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+        <div class="sec-label">WHO CAN DO WHAT</div>
+        <div class="who-card">
+          <button class="info-row" id="branchAddOp" type="button" style="width:100%;margin:0;border-radius:0"><b>+ Add operator</b><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+          <div id="branchOps"></div>
+        </div>
+        <div class="sec-label">QR AND CONTROLS</div>
+        <button class="info-row" id="branchQrRow" type="button"><span><b>Branch QR</b><small>Business + branch encoded · settles to business</small></span><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+        <button class="info-row" id="branchKit" type="button"><span><b>Request QR materials</b><small>Free and paid branch-specific materials</small></span><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-solo">
+      <div class="biz-page">
+        <div class="status light"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav"><button id="soloBack" type="button">←</button> <b id="soloTitle">Ahmed Pharmacy</b></div>
+        <div class="card" style="margin:12px 16px;display:flex;justify-content:space-between;align-items:center">
+          <div><b id="soloKind">Pharmacy</b><div id="soloPlace" style="margin-top:8px">Baghdad</div></div>
+          <span class="pill">Active</span>
+        </div>
+        <button class="info-row" type="button"><span><b>Merchant info</b></span><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+        <button class="info-row" type="button"><span><b>Contract management</b></span><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+        <div id="soloBranches"></div>
+        <button class="add-line" id="soloAddBranch" type="button">+ Add branch</button>
+        <div class="sec-label">WHO CAN DO WHAT</div>
+        <div class="who-card">
+          <button class="info-row" id="soloAddOp" type="button" style="width:100%;margin:0;border-radius:0"><b>+ Add operator</b><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+          <div id="soloOps"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-add-branch">
+      <div class="ops">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav" style="background:#fff"><button id="addBranchBack" type="button">←</button> Add branch</div>
+        <div class="now-store"><small>current business</small><b id="addBranchBiz">Ahmed Pharmacy</b></div>
+        <div class="add-card">
+          <h2>Name this branch.</h2>
+          <p>After confirm, it shows on the business page.</p>
+          <div style="text-align:left;font-weight:700">Branch name</div>
+          <input class="branch-input" id="branchNameInput" type="text" maxlength="40" />
+          <button class="nextbtn" id="branchConfirm" type="button" disabled>Confirm</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-agent">
+      <div class="biz-page">
+        <div class="status light"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav"><button id="agentBack" type="button">←</button> <b id="agentTitle">Ahmed Pharmacy</b></div>
+        <div class="card" style="margin:12px 16px;display:flex;justify-content:space-between;align-items:center">
+          <div><b id="agentKind">Agent</b><div id="agentPlace" style="margin-top:8px">Baghdad</div></div>
+          <span class="pill">Active</span>
+        </div>
+        <button class="info-row" type="button"><span><b>Agent info</b></span><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+        <button class="info-row" type="button"><span><b>Contract management</b></span><span style="margin-left:auto;color:#bbb">&gt;</span></button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-ops">
+      <div class="ops">
+        <div class="status"><span>10:00</span><span>▮ LTE</span></div>
+        <div class="nav" style="background:#fff"><button id="opsBack" type="button">←</button> Operator Management</div>
+        <div class="ops-head"><b id="opsTitle">operator in shop</b><button class="add-link" id="openAdd" type="button">+ Add Operator</button></div>
+        <div id="opsList"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-op">
+      <div class="ops">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav" style="background:#fff"><button id="opBack" type="button">←</button> Operator Details</div>
+        <div class="card" style="margin:12px 16px">
+          <div class="who">
+            <div class="ava" id="opAva">Z</div>
+            <b id="opName">Zayna Kamel</b>
+            <small id="opPhone">+964 7701234567</small>
+            <div class="op-meta">
+              <div class="field"><small>store info</small><b id="opStore">McDonald's</b></div>
+              <div class="field"><small>Join date</small><b id="opJoin">02/12/2026</b></div>
+            </div>
+          </div>
+          <div class="access">Allowed access</div>
+          <div class="rowline"><div><b>View Transactions</b><br><small style="color:#888">View recent transaction history</small></div><button class="toggle on" id="togTx" type="button"></button></div>
+          <div class="rowline"><div><b>Show Collection QR</b><br><small style="color:#888">Accept payments for the merchant</small></div><button class="toggle" id="togQr" type="button"></button></div>
+          <div class="rowline"><div><b>Refunds</b><br><small style="color:#888">Accept payments for the merchant</small></div><button class="toggle" id="togRefund" type="button"></button></div>
+        </div>
+        <div style="margin-top:auto;padding:16px">
+          <button class="ghost" id="changeStore" type="button">Change store</button>
+          <button class="ghost" id="unlinkOp" type="button">Unlink</button>
+        </div>
+      </div>
+      <div class="sheet-mask" id="storePick">
+        <div class="sheet">
+          <div class="grab"></div>
+          <h3>Select a branch</h3>
+          <div id="storePickList"></div>
+          <button class="cta hidden" id="storePickOk" type="button" style="width:100%;margin-top:12px">Confirm</button>
+        </div>
+      </div>
+      <div class="sheet-mask" id="storeWarn">
+        <div class="sheet">
+          <div class="grab"></div>
+          <p id="storeWarnText" style="line-height:1.45;margin:8px 0 14px"></p>
+          <button class="cta" id="storeWarnOk" type="button" style="width:100%">Confirm</button>
+          <button class="ghost" id="storeWarnCancel" type="button">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-add">
+      <div class="ops">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav" style="background:#fff"><button id="addBack" type="button">←</button> Add Operator</div>
+        <div class="now-store"><small>current store</small><b id="addStoreName"></b></div>
+        <div class="methods">
+          <button class="on" id="tabQr" type="button">▦ By QR code</button>
+          <button id="tabMobile" type="button">☎ By Mobile Number</button>
+        </div>
+        <div id="addQr">
+          <div class="add-card">
+            <h2>Ask the operator to scan the QR code with SuperQi.</h2>
+            <p>The operator can scan the QR code to join.</p>
+            <img class="qr-style" id="addCode" src="media/qr-style-ref.png" alt="Operator invite QR">
+            <div class="refresh">Refreshes automatically in <b>00:04:59</b><br><button class="ghost" id="qrRefresh" type="button" style="width:auto;height:36px;padding:0 14px">Refresh</button> <button class="ghost" id="qrJoined" type="button" style="width:auto;height:36px;padding:0 14px">Operator scanned</button></div>
+          </div>
+        </div>
+        <div id="addMobile" class="hidden">
+          <div class="add-card">
+            <h2>Add an operator by entering a mobile number.</h2>
+            <p>The operator will receive an invite to join.</p>
+            <div style="text-align:left;font-weight:700">Mobile Number</div>
+            <div class="phone-row"><b>+964 ▾</b><input id="mobileInput" inputmode="numeric" maxlength="10" placeholder="" /><span>👤</span></div>
+            <button class="nextbtn" id="mobileNext" type="button" disabled>Next</button>
+          </div>
+        </div>
+      </div>
+      <div class="sheet-mask" id="inviteMask">
+        <div class="sheet" style="text-align:center">
+          <div class="ava" style="margin:8px auto;background:#ddd;color:#888">👤</div>
+          <h3 id="inviteName">Zayna K***</h3>
+          <div id="invitePhone">+964 7701234567</div>
+          <p style="margin:12px 0">Pending to join the merchant:<br><b id="inviteShop"></b></p>
+          <div class="invite-note">Once the user accepts, they can view transaction records by default. To grant more access, go to operator details.</div>
+          <button class="cta" id="sendInvite" type="button" style="width:100%">Invite</button>
+          <button class="ghost" id="inviteCancel" type="button">Cancel</button>
+        </div>
+      </div>
+      <div class="sheet-mask" id="sentMask">
+        <div class="sheet" style="text-align:center">
+          <div style="font-size:42px;margin:8px 0">✅</div>
+          <h3>Invitation sent</h3>
+          <p style="color:#666;margin:8px 0">Remind the operator to check their service notifications and accept the invitation.</p>
+          <p>The invitation expires after <b>30 days</b>.</p>
+          <div id="sentPhone" style="margin:8px 0;color:#888"></div>
+          <button class="cta" id="sentOk" type="button" style="width:100%">OK</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-notice">
+      <div class="ops">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav" style="background:#fff"><button id="noticeBack" type="button">←</button> Notifications</div>
+        <div id="noticeBody"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-settings">
+      <div class="ops">
+        <div class="status"><span>9:30</span><span>▮ LTE</span></div>
+        <div class="nav" style="background:#fff"><button id="settingsBack" type="button">←</button> Settings</div>
+        <div class="store-note">
+          <small>Current store</small>
+          <b id="settingsStore"></b>
+          <p>Everything you see is only for this store.</p>
+        </div>
+        <div class="set-label">Collection sound</div>
+        <div class="set-card">
+          <div class="rowline">
+            <div style="flex:1"><b>Payment Received Alert</b><br><small style="color:#888">Sound alert for QR code payments</small></div>
+            <button class="preview" id="soundPreview" type="button">🔊 Preview</button>
+            <button class="toggle on" id="soundToggle" type="button" aria-label="Payment received alert"></button>
+          </div>
+        </div>
+        <div class="set-label">Allowed access</div>
+        <div class="set-card">
+          <div class="rowline"><div><b>View Transactions</b><br><small style="color:#888">View recent transaction history</small></div><span class="auth" id="setTx">Authorized</span></div>
+          <div class="rowline"><div><b>Show Collection QR</b><br><small style="color:#888">Accept payments for the merchant</small></div><span class="auth" id="setQr">Authorized</span></div>
+          <div class="rowline"><div><b>Refunds</b><br><small style="color:#888">Accept payments for the merchant</small></div><span class="auth" id="setRefund">Unauthorized</span></div>
+        </div>
+        <div style="margin-top:auto;padding:16px">
+          <button class="ghost" id="opUnlink" type="button">Unlink</button>
+          <p id="opUnlinkNote" class="hidden" style="color:#888;font-size:13px;text-align:center;margin-top:8px">Only the business owner can unlink this store.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-history">
+      <div class="hist">
+        <div class="hist-top">
+          <div class="status light"><span>9:30</span><span>▮ LTE</span></div>
+          <div class="nav"><button id="histBack" type="button">←</button> Transaction history <button id="openHistFilter" type="button" style="margin-left:auto;background:none;border:0;color:#fff;font-size:20px;cursor:pointer">☰</button></div>
+        </div>
+        <div class="filters">
+          <div class="top"><b>Applied filters</b><button id="histReset" type="button">Reset</button></div>
+          <div class="chips" id="histChips"></div>
+        </div>
+        <div class="htabs">
+          <button class="on" id="tabDone" type="button">Completed</button>
+          <button id="tabPending" type="button">Pending</button>
+        </div>
+        <div id="histDone">
+          <div class="hitem"><div class="ava" style="background:#e07a3d">U</div><div><b>09/08/2023 10:23</b><div>User name</div><small style="color:#888">Acceptance</small></div><div class="amt">+ 1,800 IQD<em style="color:#e07a00">Unsettled</em><em>Successful</em></div></div>
+          <div class="hitem"><div class="ava" style="background:#5b7c99">U</div><div><b>09/08/2023 10:23</b><div>User name</div><small style="color:#888">Acceptance</small></div><div class="amt">+ 1,800 IQD<em style="color:#1677ff">Settled</em><em>Successful</em></div></div>
+          <div class="hitem"><div class="ava" style="background:#6b5b95">U</div><div><b>09/08/2023 10:23</b><div>User name</div><small style="color:#888">Acceptance</small></div><div class="amt">+ 1,800 IQD<em style="color:#1677ff">Settled</em><em class="bad">Unsuccessful</em></div></div>
+          <div class="hitem"><div class="ava" style="background:#c47b4a">U</div><div><b>09/08/2023 10:23</b><div>User name</div><small style="color:#888">Acceptance</small></div><div class="amt">+ 1,800 IQD<em style="color:#1677ff">Settled</em><em>Successful</em></div></div>
+        </div>
+        <div id="histPending" class="hidden"><p style="padding:24px;color:#888;text-align:center">No pending transactions</p></div>
+      </div>
+      <div class="sheet-mask" id="histFilter">
+        <div class="sheet filter-sheet">
+          <div style="display:flex;align-items:center;gap:8px"><button id="filterClose" type="button" style="border:0;background:none;font-size:22px;cursor:pointer">×</button><h3 style="flex:1;text-align:center;margin:0">Filter your transactions</h3><span style="width:22px"></span></div>
+          <div id="filterBody"></div>
+          <div class="filter-actions">
+            <button class="ghost" id="filterReset" type="button">Reset</button>
+            <button class="cta" id="filterApply" type="button">Filter</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-poster">
+      <div class="poster">
+        <button class="back" id="posterBack" type="button">←</button>
+        <h1 id="posterTitle">McDonald's Baghdad International Airport Branch</h1>
+        <div class="sub" id="posterDesc"></div>
+        <div class="note">note placeholder</div>
+        <div class="amt" id="posterAmount">50,000 IQD</div>
+        <img class="qr-style" id="posterCode" src="media/qr-style-ref.png" alt="Downloaded QR">
+        <div class="scan">Scan the QR<br>Pay With QI</div>
+        <div class="stores-dl"><div class="badge">Available on the<br>App Store</div><div class="badge">GET IT ON<br>Google Play</div><b>Download SuperQI</b></div>
+      </div>
+    </section>
+  </div>
+  <div class="side">
+    <aside class="remark hidden" id="remark">
+      <h2>Notes</h2>
+      <p id="remarkLead">Merchant name: when there are multiple stores, this is the current store name. When there is only one store, this is the merchant name.</p>
+      <p id="remarkNow"></p>
+    </aside>
+    <div class="sim show" id="sim1">
+      <h2>Operation Shortcut</h2>
+      <button class="textbtn" id="resetTip" type="button">Show the tip again</button>
+      <button class="textbtn" id="simScan" type="button">Simulate a customer scan</button>
+      <button class="textbtn" id="toUserDetail" type="button">Details the user sees</button>
+      <button class="textbtn" id="toMerchantDetail" type="button">Merchant details</button>
+    </div>
+    <div class="sim" id="sim2a">
+      <h2>Operation Shortcut</h2>
+      <button class="textbtn" id="opt1Scan" type="button">User scans to pay after the store is closed</button>
+    </div>
+    <div class="sim" id="sim2b">
+      <h2>Operation Shortcut</h2>
+      <button class="textbtn" id="opt2Scan" type="button">User scans to pay after the store is closed</button>
+    </div>
+    <div class="sim" id="sim4">
+      <h2>Operation Shortcut</h2>
+      <button class="textbtn" id="departScan" type="button">Start from the user home page</button>
+    </div>
+  </div>
+</div>
+<script>
+  const OWNER = {
+    id: "owner",
+    label: "Owner",
+    handledBy: "Ahmed Karim",
+    industries: [
+      {
+        id: "mcd",
+        name: "McDonald's",
+        desc: "Iraqi grills & sandwiches with fresh flavors and local food.",
+        logo: "M",
+        multiStore: true,
+        stores: [
+          { id: "airport", branch: "Baghdad International Airport Branch", name: "McDonald's Baghdad International Airport Branch", phone: "+964 770 123 4567", address: "Baghdad International Airport, Baghdad" },
+          { id: "mansour", branch: "Mansour Branch", name: "McDonald's Mansour Branch", phone: "+964 770 222 3344", address: "Mansour, Baghdad" },
+          { id: "karrada", branch: "Karrada Branch", name: "McDonald's Karrada Branch", phone: "+964 770 555 6677", address: "Karrada, Baghdad" }
+        ]
+      },
+      {
+        id: "pharmacy",
+        name: "Ahmed Pharmacy",
+        desc: "Pharmacy and daily care.",
+        logo: "+",
+        multiStore: false,
+        agent: true,
+        stores: [{ id: "only", branch: "Main Branch", name: "Ahmed Pharmacy Main Branch" }]
+      }
+    ]
+  };
+  const OPERATOR = {
+    id: "operator",
+    label: "Operator",
+    handledBy: "Zayna Kamel",
+    industries: [
+      {
+        id: "mcd",
+        name: "McDonald's",
+        desc: "Iraqi grills & sandwiches with fresh flavors and local food.",
+        logo: "M",
+        multiStore: true,
+        stores: [
+          { id: "airport", branch: "Baghdad International Airport Branch", name: "McDonald's Baghdad International Airport Branch" }
+        ]
+      }
+    ]
+  };
+
+  const state = {
+    person: OWNER,
+    industryId: "mcd",
+    storeId: "airport",
+    manageIndustryId: "mcd",
+    manageStoreId: "airport",
+    addReturn: "ops",
+    opReturn: "ops",
+    soloPharmacy: false,
+    soloAgent: false,
+    soloBranches: [],
+    amount: 50000,
+    amountSet: true,
+    paidName: "",
+    paidAmount: 50000,
+    ownerIndustryId: "mcd",
+    ownerStoreId: "airport",
+    activeOpId: "zayna",
+    pickStoreId: "",
+    historyMode: "owner",
+    payCase: "",
+    kitNameMode: "branch",
+    txFilter: { business: "current", branchId: "", category: "", settlement: "", handled: "", date: "" },
+    operators: [
+      { id: "zayna", name: "Zayna Kamel", phone: "+964 7701234567", join: "02/12/2026", industryId: "mcd", storeId: "airport", tx: true, qr: false, refund: false, notice: null },
+      { id: "faisal", name: "Faisal Araj", phone: "+964 7812345678", join: "11/08/2026", industryId: "mcd", storeId: "airport", tx: true, qr: false, refund: false, notice: null },
+      { id: "layla", name: "Layla Nour", phone: "+964 7909876543", join: "03/05/2026", industryId: "mcd", storeId: "airport", tx: true, qr: true, refund: false, notice: null },
+      { id: "hassan", name: "Hassan Jalil", phone: "+964 7605554433", join: "19/01/2026", industryId: "mcd", storeId: "airport", tx: true, qr: false, refund: true, notice: null }
+    ]
+  };
+
+  const $ = (id) => document.getElementById(id);
+  function money(n) { return n.toLocaleString("en-US") + " IQD"; }
+  function personOf(role) { return role === "operator" ? OPERATOR : OWNER; }
+  function industry() { return state.person.industries.find((item) => item.id === state.industryId) || state.person.industries[0]; }
+  function store() { return industry().stores.find((item) => item.id === state.storeId) || industry().stores[0]; }
+  function businessName() { return industry().name; }
+  function branchName() { return store().branch || store().name; }
+  function displayName() { return businessName() + " " + branchName(); }
+  function qrShowsBranch() {
+    if (state.payCase === "business-only") return false;
+    if (needsBranch(industry())) return true;
+    return state.person.id === "operator" && !!store().branch;
+  }
+  function departedPayName() {
+    const zayna = state.operators.find((item) => item.id === "zayna");
+    const found = shopRecord(zayna.industryId, zayna.storeId);
+    return found.industry.name + " " + (found.store.branch || found.store.name);
+  }
+  function paintKitLabels() {
+    const businessOnly = state.kitNameMode === "business";
+    document.querySelectorAll(".kit-branch").forEach((node) => {
+      node.textContent = businessOnly ? businessName() : displayName();
+    });
+    document.querySelectorAll(".branch-card small").forEach((node) => {
+      node.textContent = businessOnly ? "Business name" : "Branch name";
+    });
+  }
+  function shopRecord(industryId, storeId) {
+    const ind = OWNER.industries.find((item) => item.id === industryId) || OWNER.industries[0];
+    const st = ind.stores.find((item) => item.id === storeId) || ind.stores[0];
+    return { industry: ind, store: st, name: st.branch || st.name };
+  }
+  function rememberOwner() {
+    if (state.person.id === "owner") {
+      state.ownerIndustryId = state.industryId;
+      state.ownerStoreId = state.storeId;
+    }
+  }
+  function activeOperator() {
+    return state.operators.find((item) => item.id === state.activeOpId) || state.operators[0];
+  }
+  function updateRemark() {
+    const id = document.querySelector(".screen.on") && document.querySelector(".screen.on").id;
+    const kit = id && id.indexOf("screen-kit") === 0;
+    const opHome = id === "screen-home" && state.person.id === "operator";
+    const ownerHome = id === "screen-home" && state.person.id === "owner";
+    const staff = id === "screen-profile" || id === "screen-ops" || id === "screen-op" || id === "screen-add" || id === "screen-notice" || id === "screen-settings";
+    const binding = id === "screen-scan" || id === "screen-activate" || id === "screen-bind-done";
+    const showNote = id === "screen-qr" || id === "screen-pay" || id === "screen-face" || id === "screen-result" || id === "screen-detail" || id === "screen-user" || id === "screen-history" || id === "screen-poster" || kit || opHome || ownerHome || staff || binding || id === "screen-payer" || id === "screen-payer-scan" || id === "screen-pay-error";
+    $("remark").classList.toggle("hidden", !showNote);
+    if (state.payCase && (id === "screen-payer" || id === "screen-payer-scan" || id === "screen-pay-error" || id === "screen-pay" || id === "screen-face" || id === "screen-result" || id === "screen-detail" || id === "screen-user")) {
+      const lead = {
+        departed: "On the user home page, tap Scan QR. The offline code includes the branch name. Payment can be completed. On the merchant details, Handled by is Shop owner.",
+        closed: "This material code includes the branch name. After the branch is closed, a scan from the user home page shows an error and does not enter checkout.",
+        "business-only": "This material code shows only the business name. After a scan from the user home page, payment works as usual."
+      };
+      $("remarkLead").textContent = lead[state.payCase] || "";
+      $("remarkNow").textContent = id === "screen-detail"
+        ? "Handled by: " + ($("handledBy").textContent || "empty") + "."
+        : id === "screen-pay-error"
+          ? "Note: Operation failed. This branch is closed, kindly reach out to other one."
+          : "Currently on the user side.";
+      return;
+    }
+    const current = industry();
+    const kitStep = {
+      "screen-kit": "The materials list adds the store name, so it is clear which store these offline materials belong to.",
+      "screen-kit-detail": "The material details add the store name. The store stays visible while choosing language and quantity.",
+      "screen-kit-confirm": "The order confirmation adds the store name, so the store can be checked again before placing the order.",
+      "screen-kit-done": "The order result adds the store name, so it is clear which store these materials were requested for.",
+      "screen-kit-order": "The order details add the store name. It is the same store as in every previous step."
+    };
+    if (kit) {
+      const businessOnly = state.kitNameMode === "business";
+      if (state.payCase !== "closed" && state.payCase !== "business-only") selectScene("2");
+      const nameNow = businessOnly ? businessName() : displayName();
+      $("remarkLead").textContent = businessOnly ? "This material code shows only the business name, with no branch." : "This step adds the store name.";
+      $("scene2step").textContent = "Current step: " + kitStep[id];
+      $("remarkNow").textContent = (businessOnly ? "The current name is only the business name: " : "The current name is the business name + branch name: ") + nameNow + "。";
+      return;
+    }
+    if (binding) {
+      selectScene("4");
+      const picked = bindLabel();
+      $("remarkLead").textContent = "Business defaults to the business selected on the home page. Branch starts empty. Phone and address appear only after a branch is selected, and only then can Activate be tapped.";
+      $("scene4step").textContent = id === "screen-scan"
+        ? "Scan page. Tap the viewfinder or pick a photo from the album to count as scanning a blank code."
+        : id === "screen-activate"
+          ? (picked ? "Selected " + picked + ". Phone " + $("bindPhone").textContent + ", address " + $("bindAddress").textContent + ". Activate can be tapped." : "Branch is still empty. Phone and address are hidden, and Activate is grey.")
+          : "This code was assigned to " + picked + ".";
+      $("remarkNow").textContent = $("scene4step").textContent;
+      return;
+    }
+    if (ownerHome) {
+      $("remarkLead").textContent = "The Owner home page shows the business name. It does not change when the branch changes.";
+      $("remarkNow").textContent = "Current business name: " + businessName() + ".";
+      return;
+    }
+    if (opHome) {
+      const zayna = state.operators.find((item) => item.id === "zayna");
+      $("remarkLead").textContent = "The Operator home page shows the business name plus the branch name they belong to.";
+      $("remarkNow").textContent = "Currently " + displayName() + "." + (zayna && zayna.notice ? " The store in the top-right notification matches this branch. The notification cannot be tapped." : "");
+      return;
+    }
+    if (id === "screen-qr" || id === "screen-poster") {
+      if (state.payCase === "closed" || state.payCase === "business-only") {
+        const businessOnly = state.payCase === "business-only";
+        $("remarkLead").textContent = businessOnly
+          ? "Option 2: on the Owner QR page, tap Download. The download shows only the business name. After the store is closed, simulating a user scan enters checkout."
+          : "Option 1: on the Owner QR page, tap Download. The download shows the business name + branch name. After the store is closed, simulating a user scan shows an error.";
+        $("remarkNow").textContent = id === "screen-poster"
+          ? "Download title: " + $("posterTitle").textContent + "."
+          : "Tap Download QR code first.";
+        return;
+      }
+      const branched = qrShowsBranch();
+      const operatorQr = state.person.id === "operator";
+      $("remarkLead").textContent = branched
+        ? (operatorQr
+          ? "The Operator QR page shows the business name plus the branch name they belong to. There is no branch switch."
+          : "The top of the QR code and the top of the download both show the business name + branch name.")
+        : "This business has no branch. The QR code and the download show only the business name. Main Branch does not appear.";
+      $("remarkNow").textContent = branched
+        ? "Currently " + businessName() + " + " + branchName() + "." + (operatorQr ? " There is no store switch at the top right." : " The top right can only switch stores under this business.")
+        : "Currently showing only " + businessName() + ".";
+      return;
+    }
+    if (id === "screen-history") {
+      const note = {
+        collect: "Opened from Collection history on the payment code. Business type defaults to the current business. Branch can be selected only when this business is not an Agent. Handled by can be selected only when exactly one branch is selected.",
+        owner: "Opened from Transaction history / View all on the Owner home page. Business type can be multi-selected. Branch can be selected only when exactly one business is selected, and it is not an Agent and not All. Handled by can be selected only when exactly one branch is selected, and it is not All.",
+        operator: "Opened from View all on the Operator home page. The filter has no Business type or Branch, and nothing is selected by default. Category, Handled by, and the date appear only after they are chosen."
+      };
+      $("remarkLead").textContent = "The labels on the transaction list follow the entry point.";
+      $("remarkNow").textContent = (note[state.historyMode] || "") + " Now: " + businessName() + " / " + branchName() + ".";
+      return;
+    }
+    if (staff) {
+      selectScene("3");
+      const shop = needsBranch(industry()) ? displayName() : businessName();
+      const notes = {
+        "screen-profile": "The name on Profile is the current store on the home page: " + shop + ".",
+        "screen-ops": "The store name in the operator in shop title matches the current store on the home page: " + shop + ". Only this store’s staff are listed.",
+        "screen-op": "Store info sits above Join date, and its value is the merchant name from the home page. After Change store is confirmed, the store name and Join date refresh together.",
+        "screen-add": "Current store, and the merchant name in the invite dialog, are this store from the home page: " + shop + ".",
+        "screen-notice": "The notification cannot be tapped. The title is Job shop change, and the store in the body is the new store the owner just selected.",
+        "screen-settings": "The top of the Operator Settings states the current store: " + shop + ". Permissions and alert sounds apply only to this store."
+      };
+      $("remarkLead").textContent = "Staff management and adding staff both use the current store on the home page.";
+      $("remarkNow").textContent = notes[id] || "";
+      $("scene3step").textContent = notes[id] || "";
+      return;
+    }
+    $("remarkLead").textContent = "Merchant name: when there are multiple stores, this is the current store name. When there is only one store, this is the merchant name.";
+    $("remarkNow").textContent = "Current merchant name: " + displayName() + (current.multiStore ? ". This business has multiple stores, so the current store name is used." : ". This business has one store, so the merchant name is used.") + (id === "screen-detail" ? " Handled by follows the person who showed the code: Owner is shop owner, Operator is the staff name. Now: " + $("handledBy").textContent + "." : "");
+  }
+  function selectScene(n) {
+    const parent = n === "4" || n === "2" || n === "2a" || n === "2b" ? "2" : (n === "1o" || n === "1p" ? "1" : n === "d" ? "4" : n);
+    ["1", "2", "3", "4"].forEach((key) => {
+      $("menu" + key).classList.toggle("on", key === parent);
+    });
+    $("subs1").classList.toggle("hidden", parent !== "1");
+    $("subs2").classList.toggle("hidden", parent !== "2");
+    $("subs2kit").classList.toggle("hidden", !(n === "2" || n === "2a" || n === "2b"));
+    const copyKey = n === "1" || n === "1o" || n === "1p" ? "1" : n === "2a" ? "2a" : n === "2b" ? "2b" : n === "d" ? "d" : n;
+    const copyOf = { "1": "scene1copy", "2": "scene2copy", "2a": "scene2aCopy", "2b": "scene2bCopy", "3": "scene3copy", "4": "scene4copy", "d": "sceneDepartCopy" };
+    Object.keys(copyOf).forEach((key) => {
+      $(copyOf[key]).classList.toggle("hidden", key !== copyKey);
+    });
+    const ownerSub = n === "1" || n === "1o";
+    $("menu1owner").classList.toggle("on", ownerSub && parent === "1");
+    $("menu1op").classList.toggle("on", n === "1p");
+    $("scene1ownerCopy").classList.toggle("hidden", !(ownerSub && parent === "1"));
+    $("scene1opCopy").classList.toggle("hidden", n !== "1p");
+    $("menu2kit").classList.toggle("on", n === "2" || n === "2a" || n === "2b");
+    $("menu2opt1").classList.toggle("on", n === "2a");
+    $("menu2opt2").classList.toggle("on", n === "2b");
+    $("menu2bind").classList.toggle("on", n === "4");
+    $("sim1").classList.toggle("show", parent === "1");
+    $("sim2a").classList.toggle("show", n === "2a");
+    $("sim2b").classList.toggle("show", n === "2b");
+    $("sim4").classList.toggle("show", n === "d");
+  }
+  function paintHome() {
+    const op = state.person.id === "operator";
+    $("homeOwner").classList.toggle("hidden", op);
+    $("homeOperator").classList.toggle("hidden", !op);
+    $("opHomeName").textContent = displayName();
+    $("ownerHello").textContent = businessName();
+    const agentHome = state.person.id === "owner" && !!industry().agent;
+    $("cashIn").classList.toggle("hidden", !agentHome);
+    $("cashOut").classList.toggle("hidden", !agentHome);
+    $("ownerActions").classList.toggle("quad", !agentHome);
+    $("ownerActions").classList.toggle("agent-actions", agentHome);
+    $("roleBtn").textContent = state.person.label + " ⇄";
+    const zayna = state.operators.find((item) => item.id === "zayna");
+    $("noticeDot").classList.toggle("hidden", !(zayna && zayna.notice));
+  }
+  let offlineScanTimer = 0;
+  function show(id) {
+    clearTimeout(offlineScanTimer);
+    document.querySelectorAll(".screen").forEach((node) => node.classList.remove("on"));
+    $(id).classList.add("on");
+    if (id === "screen-home") paintHome();
+    if (id === "screen-profile" || id === "screen-ops" || id === "screen-op" || id === "screen-add") paintStaff();
+    if (id === "screen-biz-list") paintBizList();
+    if (id === "screen-biz") paintBiz();
+    if (id === "screen-branch") paintBranch();
+    if (id === "screen-solo") paintSolo();
+    if (id === "screen-agent") paintAgent();
+    if (id === "screen-notice") paintNotice();
+    if (id === "screen-settings") paintSettings();
+    if (id === "screen-history") paintHistory();
+    if (id === "screen-activate") paintActivate();
+    if (id === "screen-poster") paintPoster();
+    updateRemark();
+  }
+  function paintQr() {
+    const current = industry();
+    const branched = qrShowsBranch();
+    $("qrBiz").textContent = businessName();
+    $("qrBiz").classList.toggle("hidden", !branched);
+    $("qrBranch").textContent = branched ? branchName() : businessName();
+    $("qrDesc").textContent = current.desc;
+    $("qrAmount").textContent = state.amountSet ? money(state.amount) : "";
+    $("qrAmount").classList.toggle("hidden", !state.amountSet);
+    $("logo").textContent = current.logo;
+    $("logo").classList.toggle("pharm", current.id === "pharmacy");
+    $("opBadge").classList.toggle("hidden", state.person.id !== "operator");
+    $("openSwitch").classList.toggle("hidden", state.person.id === "operator" || industry().stores.length < 2);
+    $("openKit").classList.toggle("hidden", state.person.id === "operator");
+    paintKitLabels();
+  }
+  function renderSwitch() {
+    const current = industry();
+    $("switchList").innerHTML = current.stores.map((st) => {
+      const on = st.id === store().id;
+      return "<button class=\"store" + (on ? " on" : "") + "\" data-store=\"" + st.id + "\">" + (st.branch || st.name) + "</button>";
+    }).join("");
+    $("switchList").querySelectorAll("button").forEach((btn) => {
+      btn.onclick = () => {
+        state.storeId = btn.dataset.store;
+        state.amountSet = false;
+        $("switchMask").classList.remove("on");
+        rememberOwner();
+        paintQr();
+        renderSwitch();
+      };
+    });
+  }
+  function openQr(forceTip) {
+    const seen = localStorage.getItem("csb-qr-tip") === "1";
+    const multi = state.person.id === "owner" && state.person.industries.some((item) => item.multiStore);
+    $("tip").classList.toggle("hidden", state.person.id === "operator" || !(forceTip || (!seen && multi)));
+    paintQr();
+    renderSwitch();
+    show("screen-qr");
+  }
+  function applyRole(role) {
+    rememberOwner();
+    if (role === "operator") {
+      const zayna = state.operators.find((item) => item.id === "zayna");
+      const found = shopRecord(zayna.industryId, zayna.storeId);
+      state.person = {
+        id: "operator",
+        label: "Operator",
+        handledBy: "Zayna Kamel",
+        industries: [{
+          id: found.industry.id,
+          name: found.industry.name,
+          desc: found.industry.desc,
+          logo: found.industry.logo,
+          multiStore: found.industry.multiStore,
+          stores: [{ id: found.store.id, branch: found.store.branch, name: found.store.name }]
+        }]
+      };
+      state.industryId = found.industry.id;
+      state.storeId = found.store.id;
+    } else {
+      state.person = OWNER;
+      state.industryId = state.ownerIndustryId;
+      state.storeId = state.ownerStoreId;
+    }
+    paintHome();
+    updateRemark();
+  }
+  function fillResult() {
+    const departed = state.payCase === "departed";
+    const businessOnly = state.payCase === "business-only";
+    state.paidName = departed ? departedPayName() : businessOnly ? businessName() : displayName();
+    state.paidAmount = state.amountSet ? state.amount : 5000;
+    const stamp = "30/11/2026 10:21";
+    $("resAmount").textContent = money(state.paidAmount);
+    $("resMerchant").textContent = state.paidName;
+    $("resTime").textContent = stamp;
+    $("detAmount").textContent = "+" + money(state.paidAmount);
+    $("merchantName").textContent = state.paidName;
+    $("handledBy").textContent = departed ? "Shop owner" : (state.person.id === "owner" ? "shop owner" : state.person.handledBy);
+    $("detTime").textContent = stamp;
+    $("userAmount").textContent = "-" + money(state.paidAmount);
+    $("userMerchant").textContent = state.paidName;
+    $("userTime").textContent = stamp;
+    $("payTitle").textContent = "Pay to " + state.paidName;
+    $("payRecipient").textContent = state.paidName;
+    $("payAmount").textContent = money(state.paidAmount);
+    const logoFrom = departed ? "M" : industry().logo;
+    $("payLogo").textContent = logoFrom;
+    $("payLogo").classList.toggle("pharm", !departed && industry().id === "pharmacy");
+    $("toMerchantPay").classList.toggle("hidden", !departed);
+  }
+
+  function paintRoleSheet() {
+    const zayna = state.operators.find((item) => item.id === "zayna");
+    const place = shopRecord(zayna.industryId, zayna.storeId);
+    function row(title, sub, on, kind, value, icon, agent) {
+      const badge = agent ? " <em class=\"agent-badge\">Agent</em>" : "";
+      return "<button type=\"button\" class=\"role-row" + (on ? " on" : "") + "\" data-kind=\"" + kind + "\" data-value=\"" + value + "\"><span class=\"role-ico\">" + icon + "</span><span><b>" + title + badge + "</b><small>" + sub + "</small></span><span class=\"role-mark\">" + (on ? "✓" : "") + "</span></button>";
+    }
+    const businesses = managedIndustries().map((ind) => {
+      const on = state.person.id === "owner" && state.industryId === ind.id;
+      const sub = ind.multiStore ? "Owner · " + ind.stores.length + " Branches" : "Owner";
+      return row(ind.name, sub, on, "biz", ind.id, "🏪", !!ind.agent);
+    }).join("");
+    const work = row(place.industry.name, "Operator · " + (place.store.branch || place.store.name), state.person.id === "operator", "op", "operator", "👤");
+    $("roleList").innerHTML = "<div class=\"role-sec\">Business</div>" + businesses + "<div class=\"role-sec\">Business I work for</div>" + work;
+    $("roleList").querySelectorAll(".role-row").forEach((btn) => {
+      btn.onclick = () => {
+        if (btn.dataset.kind === "op") applyRole("operator");
+        else chooseOwnerBusiness(btn.dataset.value);
+        $("roleMask").classList.remove("on");
+        paintHome();
+        updateRemark();
+      };
+    });
+  }
+  function chooseOwnerBusiness(industryId) {
+    const ind = OWNER.industries.find((item) => item.id === industryId);
+    const keep = state.ownerIndustryId === industryId && ind.stores.some((item) => item.id === state.ownerStoreId);
+    const nextStore = keep ? state.ownerStoreId : ind.stores[0].id;
+    if (state.storeId !== nextStore) state.amountSet = false;
+    state.person = OWNER;
+    state.industryId = ind.id;
+    state.storeId = nextStore;
+    rememberOwner();
+  }
+  function openRoleSheet() {
+    paintRoleSheet();
+    $("roleMask").classList.add("on");
+  }
+  $("roleBtn").onclick = openRoleSheet;
+  $("roleBtnOp").onclick = openRoleSheet;
+  $("roleMask").onclick = (event) => { if (event.target === $("roleMask")) $("roleMask").classList.remove("on"); };
+  function clearModes() { state.soloPharmacy = false; state.soloAgent = false; }
+  function clearPayCase() { state.payCase = ""; state.kitNameMode = "branch"; }
+  function ensureMcdOwner() {
+    if (state.person.id !== "owner") applyRole("owner");
+    if (state.industryId !== "mcd") chooseOwnerBusiness("mcd");
+  }
+  $("menu1").onclick = () => { clearModes(); clearPayCase(); selectScene("1o"); applyRole("owner"); show("screen-home"); };
+  $("menu1owner").onclick = () => { clearModes(); clearPayCase(); selectScene("1o"); applyRole("owner"); show("screen-home"); };
+  $("menu1op").onclick = () => { clearModes(); clearPayCase(); selectScene("1p"); applyRole("operator"); show("screen-home"); };
+  function openKitCase() {
+    clearModes();
+    clearPayCase();
+    selectScene("2");
+    if (state.person.id === "operator") {
+      $("scene2step").textContent = "You are the Operator, so there is no materials entry. Switch back to the Owner first.";
+      show("screen-home");
+      return;
+    }
+    $("scene2step").textContent = "The entry is on the payment QR page, in the button just above Collection history. After you open it, every step shows the store name.";
+    openQr(false);
+  }
+  $("menu2").onclick = openKitCase;
+  $("menu2kit").onclick = openKitCase;
+  function openMaterialOption(mode) {
+    clearModes();
+    ensureMcdOwner();
+    state.kitNameMode = mode === "business" ? "business" : "branch";
+    state.payCase = mode === "business" ? "business-only" : "closed";
+    selectScene(mode === "business" ? "2b" : "2a");
+    openQr(false);
+  }
+  $("menu2opt1").onclick = () => openMaterialOption("branch");
+  $("menu2opt2").onclick = () => openMaterialOption("business");
+  $("menu2bind").onclick = () => {
+    clearModes();
+    clearPayCase();
+    selectScene("4");
+    if (state.person.id !== "owner") {
+      $("scene4step").textContent = "Blank-code binding starts from Scan QR on the Owner home page. Switch back to the Owner first.";
+      show("screen-home");
+      return;
+    }
+    openBindScan();
+  };
+  $("menu3").onclick = () => {
+    clearModes();
+    clearPayCase();
+    selectScene("3");
+    show("screen-biz-list");
+  };
+  function openDepartedCase() {
+    clearModes();
+    state.payCase = "departed";
+    state.kitNameMode = "branch";
+    selectScene("d");
+    show("screen-payer");
+  }
+  $("menu4").onclick = openDepartedCase;
+  $("departScan").onclick = openDepartedCase;
+  function initials(name) { return name.split(" ").map((part) => part[0]).join("").slice(0, 2); }
+  function paintMini(id) {
+    const node = $(id);
+    if (!node || node.tagName === "IMG") return;
+  }
+  function storeFacing() {
+    return needsBranch(industry()) ? branchName() : businessName();
+  }
+  function managedIndustries() {
+    if (state.soloAgent) return OWNER.industries.filter((item) => item.agent);
+    if (state.soloPharmacy) return OWNER.industries.filter((item) => item.id === "pharmacy");
+    return OWNER.industries;
+  }
+  function openBusiness() {
+    const list = managedIndustries();
+    if (state.soloAgent && list.length === 1 && list[0].agent) {
+      state.manageIndustryId = list[0].id;
+      state.manageStoreId = list[0].stores[0].id;
+      show("screen-agent");
+      return;
+    }
+    if (list.length === 1 && !needsBranch(list[0])) {
+      state.manageIndustryId = list[0].id;
+      state.manageStoreId = list[0].stores[0].id;
+      show("screen-solo");
+      return;
+    }
+    show("screen-biz-list");
+  }
+  function manageScreen(key) {
+    if (key === "branch") return "screen-branch";
+    if (key === "solo") return "screen-solo";
+    return "screen-ops";
+  }
+  function paintStaff() {
+    const shop = storeFacing();
+    $("profileBiz").textContent = businessName() + " ▾";
+    const here = state.operators.filter((item) => item.industryId === state.industryId && item.storeId === state.storeId);
+    $("opsTitle").textContent = "operator in shop \"" + shop + "\" (" + here.length + "/10)";
+    const colors = ["#e07a3d", "#5b7c99", "#c47b4a", "#6b5b95"];
+    $("opsList").innerHTML = here.map((item, index) => {
+      return "<button class=\"op-item\" data-id=\"" + item.id + "\"><div class=\"ava\" style=\"background:" + colors[index % 4] + "\">" + initials(item.name) + "</div><div><b>" + item.name + "</b><small>" + item.phone + "</small></div><span style=\"margin-left:auto;color:#bbb\">&gt;</span></button>";
+    }).join("") || "<p style=\"padding:16px;color:#888\">This store has no staff yet.</p>";
+    $("opsList").querySelectorAll(".op-item").forEach((btn) => {
+      btn.onclick = () => { state.opReturn = "ops"; state.activeOpId = btn.dataset.id; show("screen-op"); };
+    });
+    const op = activeOperator();
+    const place = shopRecord(op.industryId, op.storeId);
+    $("opAva").textContent = initials(op.name);
+    $("opName").textContent = op.name;
+    $("opPhone").textContent = op.phone;
+    $("opStore").textContent = needsBranch(place.industry) ? place.name : place.industry.name;
+    $("opJoin").textContent = op.join;
+    $("togTx").classList.toggle("on", op.tx);
+    $("togQr").classList.toggle("on", op.qr);
+    $("togRefund").classList.toggle("on", op.refund);
+    $("addStoreName").textContent = shop;
+    $("inviteShop").textContent = shop;
+    paintMini("addCode");
+  }
+  function bizMeta(ind) {
+    return ind.id === "pharmacy"
+      ? { kind: "Pharmacy", mid: "MID 2001", place: "Baghdad" }
+      : { kind: "Restaurant", mid: "MID 1001", place: "Karrada, Baghdad" };
+  }
+  function opsAt(industryId, storeId) {
+    return state.operators.filter((item) => item.industryId === industryId && item.storeId === storeId);
+  }
+  function branchAddress(id) {
+    return { airport: "Baghdad International Airport", mansour: "Mansour, Baghdad", karrada: "Karrada, Baghdad" }[id] || "Baghdad";
+  }
+  function focusStore(industryId, storeId) {
+    state.person = OWNER;
+    state.industryId = industryId;
+    if (state.storeId !== storeId) state.amountSet = false;
+    state.storeId = storeId;
+    rememberOwner();
+    paintHome();
+  }
+  function paintSolo() {
+    const ind = OWNER.industries.find((item) => item.id === "pharmacy");
+    const meta = bizMeta(ind);
+    const people = opsAt(ind.id, ind.stores[0].id);
+    $("soloTitle").textContent = ind.name;
+    $("soloKind").textContent = meta.kind;
+    $("soloPlace").textContent = meta.place;
+    $("soloOps").innerHTML = people.map((item) => {
+      const tags = (item.tx ? "<span class=\"tag\">Collect</span>" : "") + (item.refund ? "<span class=\"tag\">Refund</span>" : "");
+      return "<button class=\"op-item\" data-id=\"" + item.id + "\"><div class=\"ava\" style=\"background:#e7c3a8\">" + initials(item.name) + "</div><div><b>" + item.name + "</b><small>" + item.phone + " · " + item.join + "</small></div><span style=\"margin-left:auto\">" + tags + "</span></button>";
+    }).join("") || "<p style=\"padding:14px;color:#888\">This business has no staff yet.</p>";
+    $("soloOps").querySelectorAll(".op-item").forEach((btn) => {
+      btn.onclick = () => { state.opReturn = "solo"; state.activeOpId = btn.dataset.id; show("screen-op"); };
+    });
+    $("soloBranches").innerHTML = state.soloBranches.map((item) => {
+      const name = item.name.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[ch]));
+      return "<div class=\"br-row\"><span>📍</span><span><b>" + name + "</b><small>Baghdad · 0 operators</small></span><span class=\"pill\">Active</span></div>";
+    }).join("");
+  }
+  function paintAgent() {
+    const ind = OWNER.industries.find((item) => item.agent) || OWNER.industries[0];
+    const meta = bizMeta(ind);
+    $("agentTitle").textContent = ind.name;
+    $("agentKind").textContent = "Agent";
+    $("agentPlace").textContent = meta.place;
+  }
+  function paintBizList() {
+    const list = managedIndustries();
+    $("bizCount").textContent = list.length + (list.length === 1 ? " business" : " businesses");
+    $("bizCards").innerHTML = list.map((ind) => {
+      const meta = bizMeta(ind);
+      const sub = needsBranch(ind) ? meta.kind + " · " + meta.mid + " · " + ind.stores.length + " branches" : meta.kind + " · " + meta.mid;
+      return "<button class=\"biz-card\" data-id=\"" + ind.id + "\"><span class=\"biz-mark\">🏪</span><span><b>" + ind.name + "</b><small>" + sub + "</small></span><span class=\"pill\">Active</span><span style=\"color:#bbb\">&gt;</span></button>";
+    }).join("");
+    $("bizCards").querySelectorAll(".biz-card").forEach((btn) => {
+      btn.onclick = () => { state.manageIndustryId = btn.dataset.id; show("screen-biz"); };
+    });
+  }
+  function paintBiz() {
+    const ind = OWNER.industries.find((item) => item.id === state.manageIndustryId) || OWNER.industries[0];
+    const meta = bizMeta(ind);
+    $("bizTitle").textContent = ind.name;
+    $("bizMid").textContent = meta.mid;
+    $("bizKind").textContent = meta.kind;
+    $("bizPlace").textContent = meta.place;
+    if (!needsBranch(ind)) {
+      $("bizBranches").innerHTML = "";
+      return;
+    }
+    const rows = ind.stores.map((st) => {
+      const n = opsAt(ind.id, st.id).length;
+      return "<button class=\"br-row\" data-store=\"" + st.id + "\"><span>📍</span><span><b>" + st.branch + "</b><small>Baghdad · " + n + (n === 1 ? " operator" : " operators") + "</small></span><span class=\"pill\">Active</span><span style=\"color:#bbb\">&gt;</span></button>";
+    }).join("");
+    $("bizBranches").innerHTML = "<div class=\"sec-label\">BRANCHES</div>" + rows + "<button class=\"add-line\" type=\"button\">+ Add branch</button>";
+    $("bizBranches").querySelectorAll(".br-row").forEach((btn) => {
+      btn.onclick = () => { state.manageStoreId = btn.dataset.store; show("screen-branch"); };
+    });
+  }
+  function paintBranch() {
+    const ind = OWNER.industries.find((item) => item.id === state.manageIndustryId) || OWNER.industries[0];
+    const st = ind.stores.find((item) => item.id === state.manageStoreId) || ind.stores[0];
+    const people = opsAt(ind.id, st.id);
+    const meta = bizMeta(ind);
+    $("branchTitle").textContent = st.branch;
+    $("branchName").textContent = st.branch;
+    $("branchSub").textContent = "Baghdad · " + meta.mid;
+    $("branchOpNum").textContent = people.length + " >";
+    $("branchFacing").textContent = ind.name + " (" + st.branch + ")";
+    $("branchAddress").textContent = branchAddress(st.id);
+    $("branchOps").innerHTML = people.map((item) => {
+      const tags = (item.tx ? "<span class=\"tag\">Collect</span>" : "") + (item.refund ? "<span class=\"tag\">Refund</span>" : "");
+      return "<button class=\"op-item\" data-id=\"" + item.id + "\"><div class=\"ava\" style=\"background:#e7c3a8\">" + initials(item.name) + "</div><div><b>" + item.name + "</b><small>" + item.phone + " · " + item.join + "</small></div><span style=\"margin-left:auto\">" + tags + "</span></button>";
+    }).join("") || "<p style=\"padding:14px;color:#888\">This store has no staff yet.</p>";
+    $("branchOps").querySelectorAll(".op-item").forEach((btn) => {
+      btn.onclick = () => { state.opReturn = "branch"; state.activeOpId = btn.dataset.id; show("screen-op"); };
+    });
+  }
+  function defaultTxFilter() {
+    if (state.historyMode === "operator") {
+      return { business: "current", branchId: state.storeId, category: "", settlement: "", handled: "", date: "" };
+    }
+    return { business: ["current"], branchId: [], category: "", settlement: "", handled: "", date: "" };
+  }
+  function asList(value) {
+    if (Array.isArray(value)) return value.filter(Boolean);
+    return value ? [value] : [];
+  }
+  function toggleChoice(list, value) {
+    if (value === "all") return list.length === 1 && list[0] === "all" ? [] : ["all"];
+    const next = list.filter((item) => item !== "all");
+    const index = next.indexOf(value);
+    if (index >= 0) next.splice(index, 1);
+    else next.push(value);
+    return next;
+  }
+  function oneSpecific(list, blocked) {
+    return list.length === 1 && blocked.indexOf(list[0]) === -1;
+  }
+  function normalizeOwnerFilter() {
+    if (state.historyMode === "operator") return;
+    const businesses = asList(state.txFilter.business);
+    let branchIds = asList(state.txFilter.branchId);
+    if (!oneSpecific(businesses, ["all", "agent"])) branchIds = [];
+    state.txFilter.business = businesses;
+    state.txFilter.branchId = branchIds;
+    if (!oneSpecific(branchIds, ["all"])) state.txFilter.handled = "";
+  }
+  function businessBranches() {
+    const ind = OWNER.industries.find((item) => item.id === (state.person.id === "owner" ? state.industryId : state.ownerIndustryId)) || industry();
+    return ind.stores;
+  }
+  function businessChipLabel(value) {
+    if (value === "all") return "All";
+    if (value === "agent") return "Agent";
+    if (value === "pharmacy") return "Pharmacy";
+    return businessName();
+  }
+  function paintHistory() {
+    if (state.historyMode !== "operator") normalizeOwnerFilter();
+    const businesses = asList(state.txFilter.business);
+    const branchIds = asList(state.txFilter.branchId);
+    const chips = state.historyMode === "operator" ? [] : businesses.map(businessChipLabel);
+    if (state.historyMode !== "operator") {
+      branchIds.forEach((id) => {
+        if (id === "all") chips.push("All");
+        else {
+          const branch = businessBranches().find((item) => item.id === id);
+          if (branch) chips.push(branch.branch || branch.name);
+        }
+      });
+    }
+    if (state.txFilter.category) chips.push(state.txFilter.category === "all" ? "All" : state.txFilter.category === "refund" ? "Refund" : "Acceptance");
+    if (state.txFilter.handled) chips.push(state.txFilter.handled === "all" ? "All handled by" : state.txFilter.handled);
+    if (state.txFilter.date) chips.push(state.txFilter.date);
+    $("histChips").innerHTML = chips.map((text) => "<span class=\"chip\">" + text + "</span>").join("");
+  }
+  function ownerBranchChoices(businesses) {
+    const all = [{ id: "all", branch: "All" }];
+    const real = needsBranch(industry()) ? businessBranches() : [];
+    if (!oneSpecific(businesses, ["all", "agent"])) return all.concat(real);
+    if (businesses[0] === "current" && needsBranch(industry())) return all.concat(real);
+    return all;
+  }
+  function paintFilterSheet() {
+    const locked = state.historyMode === "operator";
+    if (!locked) normalizeOwnerFilter();
+    const draft = state.txFilter;
+    const businesses = asList(draft.business);
+    const branchIds = asList(draft.branchId);
+    const branchOn = !locked && oneSpecific(businesses, ["all", "agent"]);
+    const handledOn = locked || (branchOn && oneSpecific(branchIds, ["all"]));
+    const biz = [
+      ["all", "All"],
+      ["current", businessName()],
+      ["pharmacy", "Pharmacy"],
+      ["agent", "Agent"]
+    ];
+    const branches = ownerBranchChoices(businesses);
+    const chosenBranch = handledOn && !locked ? branchIds[0] : "";
+    const people = ["All", "Owner"].concat(state.operators.filter((item) => !chosenBranch || item.storeId === chosenBranch).map((item) => item.name));
+    function chips(group, items, current) {
+      const selected = asList(current).map(String);
+      return items.map((item) => {
+        const value = typeof item === "string" ? item : (item.id || item[0]);
+        const label = typeof item === "string" ? item : (item.branch || item[1]);
+        const on = selected.indexOf(String(value)) >= 0;
+        return "<button type=\"button\" class=\"fchip" + (on ? " on" : "") + "\" data-group=\"" + group + "\" data-value=\"" + value + "\">" + label + "</button>";
+      }).join("");
+    }
+    function group(title, body, isLocked) {
+      return "<div class=\"fgroup" + (isLocked ? " locked" : "") + "\"><h4>" + title + "</h4><div class=\"fchips\">" + body + "</div></div>";
+    }
+    $("filterBody").innerHTML =
+      (locked ? "" : group("Business type", chips("business", biz, businesses), false) +
+      (branchOn ? group("Branch", chips("branch", branches, branchIds), false) : "")) +
+      group("Category", chips("category", [["all", "All"], ["acceptance", "Acceptance"], ["refund", "Refund"]], draft.category), false) +
+      group("Settlement Status", chips("settlement", [["all", "All"], ["settled", "Settled (Acceptance)"], ["unsettled", "Unsettled (Acceptance)"]], draft.settlement), false) +
+      (handledOn ? group("Handled by", chips("handled", people, draft.handled === "all" ? "All" : draft.handled), false) : "") +
+      "<div class=\"fgroup\"><h4>Date</h4>" + (draft.date ? "<div class=\"chip\">" + draft.date + "</div>" : "") + "</div>";
+    $("filterBody").querySelectorAll(".fchip").forEach((btn) => {
+      btn.onclick = () => {
+        const groupName = btn.dataset.group;
+        if (locked && (groupName === "business" || groupName === "branch")) return;
+        if (groupName === "business") state.txFilter.business = toggleChoice(asList(state.txFilter.business), btn.dataset.value);
+        if (groupName === "branch") {
+          if (!oneSpecific(asList(state.txFilter.business), ["all", "agent"])) return;
+          state.txFilter.branchId = toggleChoice(asList(state.txFilter.branchId), btn.dataset.value);
+        }
+        if (groupName === "category") state.txFilter.category = btn.dataset.value;
+        if (groupName === "settlement") state.txFilter.settlement = btn.dataset.value;
+        if (groupName === "handled") {
+          if (state.historyMode !== "operator" && !oneSpecific(asList(state.txFilter.branchId), ["all"])) return;
+          state.txFilter.handled = btn.dataset.value === "All" ? "all" : btn.dataset.value;
+        }
+        paintFilterSheet();
+      };
+    });
+  }
+  function paintPoster() {
+    const businessOnly = state.payCase === "business-only";
+    $("posterTitle").textContent = businessOnly
+      ? businessName()
+      : (qrShowsBranch() ? businessName() + " " + branchName() : businessName());
+    $("posterDesc").textContent = industry().desc;
+    $("posterAmount").textContent = state.amountSet ? money(state.amount) : "";
+    $("posterAmount").classList.toggle("hidden", !state.amountSet);
+    paintMini("posterCode");
+  }
+  function openHistory(mode) {
+    state.historyMode = mode;
+    state.txFilter = defaultTxFilter();
+    show("screen-history");
+  }
+  function paintNotice() {
+    const zayna = state.operators.find((item) => item.id === "zayna");
+    if (!zayna || !zayna.notice) {
+      $("noticeBody").innerHTML = "<p style=\"padding:16px;color:#888\">No notifications</p>";
+      return;
+    }
+    $("noticeBody").innerHTML = "<div class=\"notice-card plain\"><b>" + zayna.notice.title + "</b><p>" + zayna.notice.body + "</p></div>";
+  }
+  function paintSettings() {
+    const zayna = state.operators.find((item) => item.id === "zayna");
+    $("settingsStore").textContent = branchName();
+    $("setTx").textContent = zayna.tx ? "Authorized" : "Unauthorized";
+    $("setQr").textContent = zayna.qr ? "Authorized" : "Unauthorized";
+    $("setRefund").textContent = zayna.refund ? "Authorized" : "Unauthorized";
+  }
+  function openPick() {
+    state.pickStoreId = "";
+    const op = activeOperator();
+    const ind = OWNER.industries.find((item) => item.id === state.industryId) || OWNER.industries[0];
+    const choices = ind.stores.filter((item) => item.id !== op.storeId);
+    $("storePickList").innerHTML = choices.map((item) => "<button class=\"store\" data-store=\"" + item.id + "\">" + (item.branch || item.name) + "</button>").join("") || "<p>This business has no other stores.</p>";
+    $("storePickOk").classList.add("hidden");
+    $("storePick").classList.add("on");
+    $("storePickList").querySelectorAll("button").forEach((btn) => {
+      btn.onclick = () => {
+        state.pickStoreId = btn.dataset.store;
+        $("storePickList").querySelectorAll("button").forEach((node) => node.classList.toggle("on", node === btn));
+        $("storePickOk").classList.remove("hidden");
+      };
+    });
+  }
+  const kitState = { lang: "Arabic", qty: 1, ordered: false };
+  function paintKitMeta() {
+    $("confirmLang").textContent = kitState.lang;
+    $("orderLang").textContent = kitState.lang;
+    $("qtyVal").textContent = String(kitState.qty);
+    $("qtyVal2").textContent = String(kitState.qty);
+    $("orderQty").textContent = "x" + kitState.qty;
+    $("langAr").classList.toggle("on", kitState.lang === "Arabic");
+    $("langKu").classList.toggle("on", kitState.lang === "Kurdish");
+    paintKitLabels();
+  }
+  function changeQty(delta) {
+    kitState.qty = Math.min(3, Math.max(1, kitState.qty + delta));
+    paintKitMeta();
+  }
+  $("showQr").onclick = () => openQr(false);
+  $("showQrOp").onclick = () => openQr(false);
+  $("openKit").onclick = () => { paintKitMeta(); show("screen-kit"); };
+  $("kitBack").onclick = () => show("screen-qr");
+  $("kitApply").onclick = () => { paintKitMeta(); show("screen-kit-detail"); };
+  $("detailKitBack").onclick = () => show("screen-kit");
+  $("langAr").onclick = () => { kitState.lang = "Arabic"; paintKitMeta(); };
+  $("langKu").onclick = () => { kitState.lang = "Kurdish"; paintKitMeta(); };
+  $("qtyMinus").onclick = () => changeQty(-1);
+  $("qtyPlus").onclick = () => changeQty(1);
+  $("qtyMinus2").onclick = () => changeQty(-1);
+  $("qtyPlus2").onclick = () => changeQty(1);
+  $("kitConfirm").onclick = () => { paintKitMeta(); show("screen-kit-confirm"); };
+  $("confirmBack").onclick = () => show("screen-kit-detail");
+  $("placeOrder").onclick = () => { kitState.ordered = true; paintKitMeta(); show("screen-kit-done"); };
+  $("viewOrder").onclick = () => { paintKitMeta(); show("screen-kit-order"); };
+  $("kitHome").onclick = () => show("screen-home");
+  $("orderBack").onclick = () => show("screen-kit-done");
+  $("myOrders").onclick = () => {
+    if (kitState.ordered) { paintKitMeta(); show("screen-kit-order"); }
+    else { $("myOrders").textContent = "No orders yet"; setTimeout(() => { $("myOrders").textContent = "My Orders"; }, 900); }
+  };
+  $("qrBack").onclick = () => show("screen-home");
+  $("openSwitch").onclick = () => $("switchMask").classList.add("on");
+  $("switchMask").onclick = (event) => { if (event.target === $("switchMask")) $("switchMask").classList.remove("on"); };
+  $("tipOk").onclick = () => {
+    localStorage.setItem("csb-qr-tip", "1");
+    $("tip").classList.add("hidden");
+  };
+  $("resetTip").onclick = () => {
+    localStorage.removeItem("csb-qr-tip");
+    openQr(true);
+  };
+  $("setAmount").onclick = () => {
+    $("amountInput").value = String(state.amount);
+    $("amountMask").classList.add("on");
+  };
+  $("amountMask").onclick = (event) => { if (event.target === $("amountMask")) $("amountMask").classList.remove("on"); };
+  $("amountSave").onclick = () => {
+    const next = Number(String($("amountInput").value).replace(/[^\d]/g, ""));
+    if (next > 0) { state.amount = next; state.amountSet = true; }
+    $("amountMask").classList.remove("on");
+    paintQr();
+  };
+  $("download").onclick = () => show("screen-poster");
+  $("posterBack").onclick = () => show("screen-qr");
+  function continueOfflineScan() {
+    if (state.payCase === "closed") { show("screen-pay-error"); return; }
+    fillResult();
+    show("screen-pay");
+  }
+  function paintReveal() {
+    const name = state.payCase === "business-only" ? businessName() : state.payCase === "departed" ? departedPayName() : displayName();
+    $("revealName").textContent = name;
+    paintMini("revealCode");
+  }
+  function startOfflineScan() {
+    paintReveal();
+    show("screen-payer-scan");
+    offlineScanTimer = setTimeout(() => {
+      if (document.querySelector(".screen.on") && document.querySelector(".screen.on").id === "screen-payer-scan") continueOfflineScan();
+    }, 1100);
+  }
+  $("opt1Scan").onclick = startOfflineScan;
+  $("opt2Scan").onclick = startOfflineScan;
+  $("openCollect").onclick = () => openHistory("collect");
+  $("viewAllOwner").onclick = () => openHistory("owner");
+  $("viewAllOp").onclick = () => openHistory("operator");
+  $("histBack").onclick = () => show(state.historyMode === "collect" ? "screen-qr" : "screen-home");
+  $("histReset").onclick = () => { state.txFilter = defaultTxFilter(); paintHistory(); };
+  $("openHistFilter").onclick = () => { paintFilterSheet(); $("histFilter").classList.add("on"); };
+  $("filterClose").onclick = () => $("histFilter").classList.remove("on");
+  $("histFilter").onclick = (event) => { if (event.target === $("histFilter")) $("histFilter").classList.remove("on"); };
+  $("filterReset").onclick = () => { state.txFilter = defaultTxFilter(); paintFilterSheet(); paintHistory(); };
+  $("filterApply").onclick = () => {
+    const chosen = asList(state.txFilter.branchId);
+    const keepStore = state.historyMode !== "operator" && chosen.length === 1 && chosen[0] !== "all" && businessBranches().some((item) => item.id === chosen[0]);
+    if (keepStore) {
+      state.storeId = chosen[0];
+      rememberOwner();
+    }
+    $("histFilter").classList.remove("on");
+    paintHistory();
+    updateRemark();
+  };
+  $("tabDone").onclick = () => { $("tabDone").classList.add("on"); $("tabPending").classList.remove("on"); $("histDone").classList.remove("hidden"); $("histPending").classList.add("hidden"); };
+  $("tabPending").onclick = () => { $("tabPending").classList.add("on"); $("tabDone").classList.remove("on"); $("histPending").classList.remove("hidden"); $("histDone").classList.add("hidden"); };
+  $("simScan").onclick = () => { clearPayCase(); selectScene("1"); fillResult(); show("screen-pay"); };
+  $("payClose").onclick = () => show(state.payCase ? "screen-payer" : "screen-qr");
+  $("payBtn").onclick = () => {
+    fillResult();
+    show("screen-face");
+    setTimeout(() => show("screen-result"), 1100);
+  };
+  $("doneBtn").onclick = () => show(state.payCase ? "screen-payer" : "screen-home");
+  $("toDetail").onclick = () => show("screen-user");
+  $("toMerchantPayBtn").onclick = () => show("screen-detail");
+  $("detailBack").onclick = () => show("screen-result");
+  $("userBack").onclick = () => show("screen-result");
+  $("toMerchantDetail").onclick = () => { clearPayCase(); selectScene("1"); fillResult(); show("screen-detail"); };
+  $("toUserDetail").onclick = () => { clearPayCase(); selectScene("1"); fillResult(); show("screen-user"); };
+  $("payerScan").onclick = () => startOfflineScan();
+  $("payerScanBack").onclick = () => show("screen-payer");
+  $("payerScanFrame").onclick = () => continueOfflineScan();
+  $("payErrDone").onclick = () => show("screen-payer");
+  $("payErrBack").onclick = () => show("screen-payer");
+  document.querySelectorAll(".nav-profile").forEach((btn) => { btn.onclick = () => show("screen-profile"); });
+  document.querySelectorAll(".nav-business").forEach((btn) => { btn.onclick = () => openBusiness(); });
+  $("profileBack").onclick = () => show("screen-home");
+  $("profileBiz").onclick = () => {
+    $("profileBizList").innerHTML = managedIndustries().map((ind) => "<button class=\"ind" + (ind.id === state.industryId && state.person.id === "owner" ? " on" : "") + "\" data-id=\"" + ind.id + "\">" + ind.name + "</button>").join("");
+    $("profileBizList").querySelectorAll("button").forEach((btn) => {
+      btn.onclick = () => { chooseOwnerBusiness(btn.dataset.id); $("profileBizMask").classList.remove("on"); paintStaff(); };
+    });
+    $("profileBizMask").classList.add("on");
+  };
+  $("profileBizMask").onclick = (event) => { if (event.target === $("profileBizMask")) $("profileBizMask").classList.remove("on"); };
+  $("opsBack").onclick = () => show("screen-profile");
+  $("opBack").onclick = () => show(manageScreen(state.opReturn));
+  $("openAdd").onclick = () => { state.addReturn = "ops"; $("tabQr").click(); show("screen-add"); };
+  $("addBack").onclick = () => show(manageScreen(state.addReturn));
+  $("bizListBack").onclick = () => show("screen-home");
+  $("bizBack").onclick = () => show("screen-biz-list");
+  $("branchBack").onclick = () => show("screen-biz");
+  $("branchAddOp").onclick = () => {
+    state.addReturn = "branch";
+    focusStore(state.manageIndustryId, state.manageStoreId);
+    $("tabQr").click();
+    show("screen-add");
+  };
+  $("branchQr").onclick = () => { focusStore(state.manageIndustryId, state.manageStoreId); openQr(false); };
+  $("branchQrRow").onclick = () => { focusStore(state.manageIndustryId, state.manageStoreId); openQr(false); };
+  $("branchKit").onclick = () => { focusStore(state.manageIndustryId, state.manageStoreId); paintKitMeta(); show("screen-kit"); };
+  $("soloBack").onclick = () => show("screen-home");
+  $("agentBack").onclick = () => show("screen-home");
+  $("soloAddBranch").onclick = () => {
+    $("addBranchBiz").textContent = businessName();
+    $("branchNameInput").value = "";
+    $("branchConfirm").disabled = true;
+    $("branchConfirm").classList.remove("ready");
+    show("screen-add-branch");
+  };
+  $("addBranchBack").onclick = () => show("screen-solo");
+  $("branchNameInput").oninput = () => {
+    const ready = $("branchNameInput").value.trim().length > 0;
+    $("branchConfirm").disabled = !ready;
+    $("branchConfirm").classList.toggle("ready", ready);
+  };
+  $("branchConfirm").onclick = () => {
+    const name = $("branchNameInput").value.trim();
+    if (!name) return;
+    state.soloBranches.push({ id: "branch-" + Date.now(), name: name });
+    show("screen-solo");
+  };
+  $("soloAddOp").onclick = () => {
+    state.addReturn = "solo";
+    focusStore("pharmacy", "only");
+    $("tabQr").click();
+    show("screen-add");
+  };
+  $("tabQr").onclick = () => { $("tabQr").classList.add("on"); $("tabMobile").classList.remove("on"); $("addQr").classList.remove("hidden"); $("addMobile").classList.add("hidden"); };
+  $("tabMobile").onclick = () => { $("tabMobile").classList.add("on"); $("tabQr").classList.remove("on"); $("addMobile").classList.remove("hidden"); $("addQr").classList.add("hidden"); paintStaff(); };
+  $("mobileInput").oninput = () => {
+    const digits = $("mobileInput").value.replace(/\D/g, "").slice(0, 10);
+    $("mobileInput").value = digits;
+    $("mobileNext").disabled = digits.length !== 10;
+    $("mobileNext").classList.toggle("ready", digits.length === 10);
+  };
+  $("mobileNext").onclick = () => {
+    if ($("mobileInput").value.length !== 10) return;
+    const digits = $("mobileInput").value;
+    $("inviteName").textContent = digits === "7701234567" ? "Zayna K***" : "User ****";
+    $("invitePhone").textContent = "+964 " + digits;
+    $("inviteShop").textContent = storeFacing();
+    $("inviteMask").classList.add("on");
+  };
+  $("inviteCancel").onclick = () => $("inviteMask").classList.remove("on");
+  function queueOperator(via) {
+    const n = state.operators.filter((item) => String(item.id).indexOf("added-") === 0).length + 1;
+    const names = ["Noor Saleh", "Sami Qadir", "Huda Latif", "Omar Faris", "Rana Aziz"];
+    const digits = $("mobileInput").value;
+    const mobileKnown = via === "mobile" && digits === "7701234567";
+    state.pendingOperator = {
+      id: "added-" + n + "-" + Date.now(),
+      name: mobileKnown ? "Zayna Kamel" : names[(n - 1) % names.length],
+      phone: via === "mobile" ? "+964 " + digits : "+964 77010010" + String(n).padStart(2, "0"),
+      join: "01/12/2026",
+      industryId: state.industryId,
+      storeId: state.storeId,
+      tx: true,
+      qr: false,
+      refund: false,
+      notice: null
+    };
+    $("sentPhone").textContent = state.pendingOperator.name + " · " + state.pendingOperator.phone;
+    $("sentMask").classList.add("on");
+  }
+  $("qrJoined").onclick = () => queueOperator("qr");
+  $("sendInvite").onclick = () => {
+    $("inviteMask").classList.remove("on");
+    queueOperator("mobile");
+  };
+  $("sentOk").onclick = () => {
+    if (state.pendingOperator) {
+      state.operators.push(state.pendingOperator);
+      state.pendingOperator = null;
+      $("mobileInput").value = "";
+      $("mobileNext").disabled = true;
+      $("mobileNext").classList.remove("ready");
+    }
+    $("sentMask").classList.remove("on");
+    show(manageScreen(state.addReturn));
+  };
+  $("qrRefresh").onclick = () => paintMini("addCode");
+  function flip(key, button) {
+    const op = activeOperator();
+    op[key] = !op[key];
+    button.classList.toggle("on", op[key]);
+  }
+  $("togTx").onclick = () => flip("tx", $("togTx"));
+  $("togQr").onclick = () => flip("qr", $("togQr"));
+  $("togRefund").onclick = () => flip("refund", $("togRefund"));
+  $("changeStore").onclick = () => openPick();
+  $("storePick").onclick = (event) => { if (event.target === $("storePick")) $("storePick").classList.remove("on"); };
+  $("storePickOk").onclick = () => {
+    const previous = shopRecord(activeOperator().industryId, activeOperator().storeId).name;
+    const name = shopRecord(state.industryId, state.pickStoreId).name;
+    $("storeWarnText").innerHTML = "This operator will be linked to the new store \"" + name + "\" with current access, then the operator can only operate for the new store and view the transaction operated under the new store.<b style=\"display:block;margin-top:10px\">And the offline QR code that this operator download before will be linked to the previous branch #" + previous + "</b>";
+    $("storePick").classList.remove("on");
+    $("storeWarn").classList.add("on");
+  };
+  $("storeWarnCancel").onclick = () => $("storeWarn").classList.remove("on");
+  $("storeWarnOk").onclick = () => {
+    const op = activeOperator();
+    op.industryId = state.industryId;
+    op.storeId = state.pickStoreId;
+    op.join = "30/11/2026";
+    const name = shopRecord(op.industryId, op.storeId).name;
+    if (op.id === "zayna") op.notice = { title: "Job shop change", body: "The business owner is re-schedule your job to the store \"" + name + "\"" };
+    $("storeWarn").classList.remove("on");
+    paintStaff();
+    updateRemark();
+  };
+  $("unlinkOp").onclick = () => {
+    const op = activeOperator();
+    op.storeId = "";
+    show("screen-ops");
+  };
+  $("openNotice").onclick = () => show("screen-notice");
+  $("noticeBack").onclick = () => show("screen-home");
+  $("settingsBack").onclick = () => show("screen-home");
+  $("soundToggle").onclick = () => $("soundToggle").classList.toggle("on");
+  $("soundPreview").onclick = () => { $("soundPreview").textContent = "Playing"; setTimeout(() => { $("soundPreview").textContent = "🔊 Preview"; }, 800); };
+  $("opUnlink").onclick = () => $("opUnlinkNote").classList.remove("hidden");
+
+  const bindState = { industryId: "", storeId: "", step: "business" };
+  function needsBranch(ind) { return !!(ind && ind.multiStore && ind.stores.length > 1); }
+  function bindLabel() {
+    const ind = OWNER.industries.find((item) => item.id === bindState.industryId);
+    if (!ind || !bindState.storeId) return "";
+    if (!needsBranch(ind)) return ind.name;
+    const st = ind.stores.find((item) => item.id === bindState.storeId);
+    return ind.name + " " + (st.branch || st.name);
+  }
+  function bindBranches(ind) {
+    if (!ind || !needsBranch(ind)) return [];
+    return ind.stores.filter((st) => st.branch && st.branch !== "Main Branch");
+  }
+  function paintActivate() {
+    const homeBiz = state.person.id === "owner" ? state.industryId : state.ownerIndustryId;
+    if (!bindState.industryId) bindState.industryId = homeBiz || "mcd";
+    $("bindBiz").innerHTML = OWNER.industries.map((item) => "<option value=\"" + item.id + "\">" + item.name + "</option>").join("");
+    $("bindBiz").value = bindState.industryId;
+    const ind = OWNER.industries.find((item) => item.id === bindState.industryId);
+    const branches = bindBranches(ind);
+    if (!branches.some((st) => st.id === bindState.storeId)) bindState.storeId = "";
+    $("bindBranch").innerHTML = "<option value=\"\">Select branch</option>" + branches.map((st) => "<option value=\"" + st.id + "\">" + st.branch + "</option>").join("");
+    $("bindBranch").value = bindState.storeId;
+    const picked = branches.find((st) => st.id === bindState.storeId);
+    $("bindContact").classList.toggle("hidden", !picked);
+    if (picked) {
+      $("bindPhone").textContent = picked.phone || "";
+      $("bindAddress").textContent = picked.address || "";
+    }
+    $("activateBtn").disabled = !picked;
+  }
+  function openBindScan() {
+    bindState.industryId = state.person.id === "owner" ? state.industryId : state.ownerIndustryId;
+    bindState.storeId = "";
+    bindState.step = "business";
+    show("screen-scan");
+  }
+  $("scanQr").onclick = () => {
+    if (state.person.id !== "owner") return;
+    selectScene("4");
+    openBindScan();
+  };
+  $("scanBack").onclick = () => show("screen-home");
+  $("scanFrame").onclick = () => { paintActivate(); show("screen-activate"); };
+  $("scanAlbum").onclick = () => { paintActivate(); show("screen-activate"); };
+  $("flashBtn").onclick = () => { $("flashBtn").textContent = $("flashBtn").textContent.indexOf("off") >= 0 ? "Tap to turn on flashlight" : "Tap to turn off flashlight"; };
+  $("activateBack").onclick = () => show("screen-scan");
+  $("bindBiz").onchange = () => {
+    bindState.industryId = $("bindBiz").value;
+    bindState.storeId = "";
+    paintActivate();
+    updateRemark();
+  };
+  $("bindBranch").onchange = () => {
+    bindState.storeId = $("bindBranch").value;
+    paintActivate();
+    updateRemark();
+  };
+  $("activateBtn").onclick = () => {
+    if (!bindLabel()) return;
+    $("bindDoneName").textContent = bindLabel();
+    show("screen-bind-done");
+  };
+  $("bindDone").onclick = () => show("screen-home");
+
+  const shot = new URLSearchParams(location.search).get("shot");
+  if (shot && shot !== "tip") localStorage.setItem("csb-qr-tip", "1");
+  if (shot === "operator" || shot === "qr-operator") applyRole("operator");
+  if (shot === "single") { state.industryId = "pharmacy"; state.storeId = "only"; }
+  if (shot === "home-operator") applyRole("operator");
+  if (shot === "home" || shot === "home-operator" || !shot) show("screen-home");
+  if (shot === "qr" || shot === "qr-operator" || shot === "operator" || shot === "single") openQr(false);
+  if (shot === "tip") { localStorage.removeItem("csb-qr-tip"); openQr(true); }
+  if (shot === "switch") { openQr(false); $("tip").classList.add("hidden"); $("switchMask").classList.add("on"); }
+  if (shot === "cleared") { state.storeId = "mansour"; state.amountSet = false; openQr(false); $("tip").classList.add("hidden"); }
+  if (shot === "kit-mansour") state.storeId = "mansour";
+  if (shot === "kit-single") { state.industryId = "pharmacy"; state.storeId = "only"; }
+  if (shot && shot.indexOf("kit") === 0) {
+    openQr(false);
+    $("tip").classList.add("hidden");
+    paintKitMeta();
+    const map = { kit: "screen-kit", "kit-detail": "screen-kit-detail", "kit-confirm": "screen-kit-confirm", "kit-done": "screen-kit-done", "kit-order": "screen-kit-order" };
+    show(map[shot] || "screen-kit");
+  }
+  if (shot === "pay" || shot === "result" || shot === "detail") {
+    openQr(false);
+    $("tip").classList.add("hidden");
+    fillResult();
+    show(shot === "pay" ? "screen-pay" : shot === "detail" ? "screen-detail" : shot === "user" ? "screen-user" : "screen-result");
+  }
+  if (shot === "user") {
+    openQr(false);
+    $("tip").classList.add("hidden");
+    fillResult();
+    show("screen-user");
+  }
+  if (shot === "profile" || shot === "ops" || shot === "op-detail" || shot === "add" || shot === "add-mobile") {
+    const map = { profile: "screen-profile", ops: "screen-ops", "op-detail": "screen-op", add: "screen-add", "add-mobile": "screen-add" };
+    show(map[shot]);
+    if (shot === "add-mobile") $("tabMobile").click();
+  }
+  if (shot === "invite") {
+    show("screen-add");
+    $("tabMobile").click();
+    $("mobileInput").value = "7701234567";
+    $("mobileNext").disabled = false;
+    $("mobileNext").click();
+  }
+  if (shot === "invited") {
+    show("screen-add");
+    $("tabMobile").click();
+    $("mobileInput").value = "6825710920";
+    $("mobileNext").disabled = false;
+    $("mobileNext").click();
+    $("sendInvite").click();
+  }
+  if (shot === "moved") {
+    const zayna = state.operators.find((item) => item.id === "zayna");
+    zayna.storeId = "mansour";
+    zayna.join = "30/11/2026";
+    show("screen-op");
+  }
+  if (shot === "notice" || shot === "op-moved-home") {
+    const zayna = state.operators.find((item) => item.id === "zayna");
+    zayna.storeId = "mansour";
+    zayna.join = "30/11/2026";
+    zayna.notice = { title: "Job shop change", body: "The business owner is re-schedule your job to the store \"" + shopRecord("mcd", "mansour").name + "\"" };
+    applyRole("operator");
+    show(shot === "notice" ? "screen-notice" : "screen-home");
+  }
+  if (shot === "settings" || shot === "settings-moved") {
+    if (shot === "settings-moved") {
+      const zayna = state.operators.find((item) => item.id === "zayna");
+      zayna.storeId = "mansour";
+    }
+    applyRole("operator");
+    show("screen-settings");
+  }
+  if (shot === "bind-scan" || shot === "bind" || shot === "bind-picked" || shot === "bind-done") {
+    if (shot === "bind-picked" || shot === "bind-done") {
+      bindState.industryId = "mcd";
+      bindState.storeId = "airport";
+    }
+    if (shot === "bind-done") {
+      $("bindDoneName").textContent = bindLabel();
+      show("screen-bind-done");
+    } else if (shot === "bind-scan") show("screen-scan");
+    else { paintActivate(); show("screen-activate"); }
+  }
+  if (shot === "hist-collect" || shot === "hist-owner" || shot === "hist-op" || shot === "hist-filter" || shot === "hist-filter-op" || shot === "poster") {
+    if (shot === "hist-op" || shot === "hist-filter-op") applyRole("operator");
+    if (shot === "poster") show("screen-poster");
+    else openHistory(shot === "hist-collect" ? "collect" : (shot === "hist-op" || shot === "hist-filter-op") ? "operator" : "owner");
+    if (shot === "hist-filter" || shot === "hist-filter-op") {
+      paintFilterSheet();
+      $("histFilter").classList.add("on");
+    }
+  }
+  paintQr();
+</script>
+</body>
+</html>
